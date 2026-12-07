@@ -1,0 +1,19 @@
+# =====================================================================
+#  CONFIGURATION DE LA RUBRIQUE « Nous contacter »
+#  • page.html contient le formulaire (balise <form id="formContact">).
+#  • Les messages et pièces jointes (10 Mo au total) sont envoyés par le
+#    service gratuit FormSubmit (formsubmit.co) à l'adresse ci-dessous.
+#  • Au tout premier envoi, FormSubmit envoie un mail d'activation à cette
+#    adresse : il faut cliquer une fois sur le lien « Activate Form ».
+#  • Proposition réservée : oui = la « proposition de modification d'un
+#    outil » n'est accessible qu'aux comptes connectés (mss ou admin).
+# =====================================================================
+
+Titre : Nous contacter
+Introduction : Écrivez au collectif des Maisons Sport-Santé de Bretagne : une question, une proposition d'amélioration d'un outil, un document à partager.
+Email du formulaire : collectifmssbzh@gmail.com
+Proposition réservée : oui
+
+[Blocs]
+
+[Documents]

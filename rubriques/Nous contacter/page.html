@@ -1,0 +1,38 @@
+<form id="formContact" class="form-contact" novalidate>
+  <fieldset class="fc-types">
+    <legend>Votre message concerne…</legend>
+    <label class="fc-type"><input type="radio" name="type" value="Contact du collectif" checked><span>💬 Contacter le collectif</span></label>
+    <label class="fc-type"><input type="radio" name="type" value="Proposition de modification d'un outil"><span>🛠️ Proposer la modification d'un outil<small class="fc-reserve" hidden>Réservé aux comptes MSS : <a href="#" class="fc-lien-connexion">se connecter</a></small></span></label>
+    <label class="fc-type"><input type="radio" name="type" value="Autre demande"><span>✉️ Autre demande</span></label>
+  </fieldset>
+
+  <div class="fc-grille">
+    <label>Émetteur (nom, structure) *<input type="text" name="emetteur" data-nom="émetteur" required autocomplete="name"></label>
+    <label>Email *<input type="email" name="email" data-nom="email" required autocomplete="email"></label>
+    <label class="fc-plein">Objet *<input type="text" name="objet" data-nom="objet" required></label>
+  </div>
+
+  <div class="fc-outil" hidden>
+    <label>Outil ou rubrique concerné(e)<input type="text" name="outil_concerne" placeholder="Ex. : Livret d'accueil, fiche « Guide de l'intervenant en APA »…"></label>
+    <label>Type de modification<select name="type_modification"><option value="">—</option><option>Correction d'une information</option><option>Mise à jour d'un document</option><option>Ajout d'un nouvel outil</option><option>Suppression d'un outil</option><option>Autre</option></select></label>
+  </div>
+
+  <label class="fc-plein">Message *<textarea name="message" data-nom="message" rows="6" required></textarea></label>
+
+  <div class="fc-fichiers">
+    <span class="fc-label">Fichiers joints (facultatif, 10 Mo au total)</span>
+    <input type="file" name="fichier_1">
+    <input type="file" name="fichier_2">
+    <input type="file" name="fichier_3">
+  </div>
+
+  <input type="hidden" name="_subject" value="">
+  <input type="hidden" name="_next" value="">
+  <input type="hidden" name="_template" value="table">
+  <input type="hidden" name="compte" value="">
+  <input type="text" name="_honey" class="fc-piege" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+  <div class="fc-actions"><button type="submit" class="fc-envoyer">✉️ Envoyer au collectif</button></div>
+  <p class="fc-statut" role="status" aria-live="polite"></p>
+  <p class="fc-aide">Votre message et vos fichiers sont envoyés à <b class="fc-adresse"></b> par le service FormSubmit. Une vérification anti-robot peut s'afficher avant l'envoi.</p>
+</form>
