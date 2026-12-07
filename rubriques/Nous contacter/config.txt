@@ -12,7 +12,9 @@
 Titre : Nous contacter
 Introduction : Écrivez au collectif des Maisons Sport-Santé de Bretagne : une question, une proposition d'amélioration d'un outil, un document à partager.
 Email du formulaire : collectifmssbzh@gmail.com
-Proposition réservée : oui
+Proposition réservée : non
+# Position menu : bas = la rubrique s'affiche sous « Rechercher », séparée des autres
+Position menu : bas
 
 [Blocs]
 

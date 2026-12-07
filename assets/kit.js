@@ -230,13 +230,16 @@
   function icone(n) { for (var i = 0; i < ICONES.length; i++) if (ICONES[i][0].test(n)) return ICONES[i][1]; return "📁"; }
   function construireMenu() {
     var h = '<a href="#/accueil" data-route="accueil"><span class="ico">🏠</span>Accueil</a>', t = "";
+    /* « Position menu : bas » dans le config.txt d'une rubrique la place sous « Rechercher » */
+    var enBas = function (r) { return r.cfg && /^bas/i.test(String(r.cfg.val("Position menu") || "").trim()); }, hb = "", tb = "";
     S.rubriques.forEach(function (r) {
       var s = slug(r.titre);
-      h += '<a href="#/r/' + s + '" data-route="r/' + s + '"><span class="ico">' + icone(r.titre) + "</span>" + esc(r.titre) + "</a>";
-      t += '<a class="tile" href="#/r/' + s + '"><span class="ico">' + icone(r.titre) + '</span><span class="t">' + esc(r.titre) + "</span>" + (r.intro ? '<span class="d">' + esc(r.intro) + "</span>" : "") + "</a>";
+      var lien = '<a href="#/r/' + s + '" data-route="r/' + s + '"><span class="ico">' + icone(r.titre) + "</span>" + esc(r.titre) + "</a>";
+      var tuile = '<a class="tile" href="#/r/' + s + '"><span class="ico">' + icone(r.titre) + '</span><span class="t">' + esc(r.titre) + "</span>" + (r.intro ? '<span class="d">' + esc(r.intro) + "</span>" : "") + "</a>";
+      if (enBas(r)) { hb += lien; tb += tuile; } else { h += lien; t += tuile; }
     });
-    h += '<div class="sep"></div><a href="#/recherche" data-route="recherche"><span class="ico">🔍</span>Rechercher</a>';
-    t += '<a class="tile tile-search" href="#/recherche"><span class="ico">🔍</span><span class="t">Rechercher</span><span class="d">Fiches, pages et documents du kit : structures, financements, outils, formations… filtrables par rubrique, catégorie, département et statut.</span></a>';
+    h += '<div class="sep"></div><a href="#/recherche" data-route="recherche"><span class="ico">🔍</span>Rechercher</a>' + hb;
+    t += '<a class="tile tile-search" href="#/recherche"><span class="ico">🔍</span><span class="t">Rechercher</span><span class="d">Fiches, pages et documents du kit : structures, financements, outils, formations… filtrables par rubrique, catégorie, département et statut.</span></a>' + tb;
     $("nav").innerHTML = h; $("tiles").innerHTML = t;
     var ok = function (r) { return r.blocs.filter(function (b) { return !b.erreur; }).length; };
     var avec = S.rubriques.filter(ok);
