@@ -504,3 +504,71 @@ mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
 .infos-mini .infos-date{align-self:flex-start;font-size:11px}
 
 
+
+/* ---------- connexion (bas du menu) ---------- */
+.compte-box{margin-top:6px;font-size:12.5px;opacity:.85}
+.compte-box a{color:inherit}
+.compte-nom{font-weight:600}
+.modal-box input[type=text],.modal-box input[type=password]{font:inherit;padding:8px 10px;border:1px solid var(--bord);border-radius:8px;width:100%;box-sizing:border-box}
+
+/* ---------- formulaire « Nous contacter » ---------- */
+.form-contact{background:var(--carte);border:1px solid var(--bord);border-radius:var(--rayon);padding:22px 26px;box-shadow:var(--ombre);max-width:880px}
+.fc-types{border:0;padding:0;margin:0 0 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.fc-types legend{font-weight:700;margin-bottom:10px;color:var(--primaire-fonce)}
+.fc-type{position:relative}
+.fc-type input{position:absolute;opacity:0}
+.fc-type span{display:block;padding:12px 14px;border:1.5px solid var(--bord);border-radius:var(--rayon);cursor:pointer;font-weight:600;font-size:14px;background:#fff;height:100%;box-sizing:border-box}
+.fc-type small{display:block;font-weight:400;font-size:12px;color:var(--texte-doux);margin-top:4px}
+.fc-type input:checked+span{border-color:var(--primaire);background:var(--primaire-clair);color:var(--primaire-fonce)}
+.fc-type input:focus-visible+span{outline:3px solid var(--accent)}
+.fc-type.fc-bloque span{opacity:.6;cursor:not-allowed}
+.fc-grille,.fc-outil{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+.fc-grille .fc-plein{grid-column:1/-1}
+.fc-outil{margin-top:14px;padding:14px;border:1px dashed var(--primaire);border-radius:var(--rayon);background:var(--primaire-clair)}
+.fc-outil[hidden]{display:none}
+.form-contact label{display:flex;flex-direction:column;gap:5px;font-size:13.5px;font-weight:600;color:var(--texte)}
+.form-contact > .fc-plein{margin-top:14px}
+.form-contact input[type=text],.form-contact input[type=email],.form-contact select,.form-contact textarea{font:inherit;font-weight:400;font-size:14px;padding:9px 11px;border:1px solid var(--bord);border-radius:8px;background:#fff;color:var(--texte)}
+.form-contact input:focus,.form-contact select:focus,.form-contact textarea:focus{outline:none;border-color:var(--primaire);box-shadow:0 0 0 3px var(--primaire-clair)}
+.fc-fichiers{display:flex;flex-direction:column;gap:6px;margin-top:14px;font-size:13.5px}
+.fc-label{font-weight:600}
+.fc-piege{position:absolute!important;left:-9999px!important;width:1px;height:1px;opacity:0}
+.fc-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.fc-envoyer{font:inherit;font-weight:700;font-size:14px;padding:10px 20px;border-radius:999px;cursor:pointer;border:0;background:var(--primaire);color:#fff}
+.fc-statut{min-height:1.2em;margin:10px 0 0;font-weight:600;font-size:13.5px}
+.fc-statut.erreur{color:#b91c1c}.fc-statut.ok{color:#15803d}
+.fc-aide{font-size:12.5px;color:var(--texte-doux);margin:8px 0 0}
+@media (max-width:700px){.fc-grille,.fc-outil{grid-template-columns:1fr}}
+@media print{.form-contact,.compte-box{display:none}}
+
+/* ---------- page Administration ---------- */
+.adm-carte{background:var(--carte);border:1px solid var(--bord);border-radius:var(--rayon);padding:18px 22px;margin-bottom:18px;box-shadow:var(--ombre);max-width:980px}
+.adm-carte h2{margin:0 0 8px;font-size:18px}
+.adm-carte h3{margin:16px 0 6px;font-size:14.5px;color:var(--primaire-fonce)}
+.adm-carte p{font-size:13.5px;margin:6px 0}
+.adm-ligne-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.adm-ligne-form input[type=text],.adm-ligne-form input[type=password],.adm-ligne-form select{font:inherit;font-size:13.5px;padding:8px 10px;border:1px solid var(--bord);border-radius:8px;min-width:220px;flex:1}
+.adm-ligne-form button,.adm-carte > button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn-danger{background:#b91c1c;color:#fff;border:0}
+.adm-carte button:disabled{opacity:.5;cursor:wait}
+.adm-etat{font-weight:600}
+.adm-aide{font-size:13px;margin-top:6px}.adm-aide ol{margin:6px 0 0 18px;padding:0}
+.adm-liste{border:1px solid var(--bord);border-radius:8px;max-height:260px;overflow:auto;font-size:13px}
+.adm-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--bord)}
+.adm-item:first-child{border-top:0}
+.adm-item button{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:6px;cursor:pointer;flex:none}
+.adm-actuel{font-style:normal;font-size:11.5px;background:var(--primaire-clair);color:var(--primaire-fonce);border-radius:4px;padding:1px 6px;margin-left:4px}
+.adm-vide{padding:8px 12px;color:var(--texte-doux)}
+.adm-prog{position:relative;height:18px;border-radius:9px;background:var(--fond);border:1px solid var(--bord);overflow:hidden;margin-top:8px}
+.adm-prog div{height:100%;width:0;background:var(--primaire);transition:width .2s}
+.adm-prog:after{content:attr(data-txt);position:absolute;inset:0;text-align:center;font-size:11.5px;line-height:18px}
+.adm-journal{font-size:12.5px;max-height:220px;overflow:auto;font-family:ui-monospace,Menlo,Consolas,monospace}
+.adm-ligne.ok{color:#15803d}.adm-ligne.erreur{color:#b91c1c}
+/* envoi du formulaire : cadre invisible et solution de secours */
+.fc-cadre{position:absolute;width:1px;height:1px;border:0;left:-9999px;top:0;visibility:hidden}
+.fc-secours{margin-top:10px;padding:14px 16px;border:1.5px solid #f59e0b;border-radius:var(--rayon);background:#fffbeb;font-size:13.5px}
+.fc-secours p{margin:0 0 8px}
+.fc-secours a.fc-envoyer{text-decoration:none;display:inline-block}
+.fc-copier{font:inherit;font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;cursor:pointer;border:1.5px solid var(--primaire);background:#fff;color:var(--primaire)}
+.fc-envoyer:disabled{opacity:.6;cursor:wait}
+.fc-type small[hidden]{display:none}

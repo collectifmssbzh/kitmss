@@ -108,12 +108,80 @@
       var total = 0; f.querySelectorAll("input[type=file]").forEach(function (i) { Array.prototype.forEach.call(i.files || [], function (fi) { total += fi.size; }); });
       if (total > 10 * 1024 * 1024) manque.push("pièces jointes de 10 Mo au total maximum");
       if (manque.length) { e.preventDefault(); statut.className = "fc-statut erreur"; statut.textContent = "À compléter : " + manque.join(", ") + "."; return; }
+      e.preventDefault();
       f.elements._subject.value = "[Kit MSS] " + t + " – " + f.elements.objet.value.trim();
-      f.elements._next.value = location.href.split("#")[0] + "#/r/nous-contacter?envoye=1";
+      /* page de retour minuscule sur le site : si l'iframe y arrive, FormSubmit a accepté le message */
+      var base = location.href.split("#")[0].replace(/[^\/]*$/, "");
+      f.elements._next.value = base + "merci.html";
       f.elements.compte.value = role() ? (role() === "admin" ? "Administrateur" : "Compte MSS") : "Visiteur";
-      statut.className = "fc-statut ok"; statut.textContent = "Envoi en cours…";
+      envoyer(f, dest, t, total, statut);
     });
   }
+
+  /* ---------- envoi avec solution de secours ----------
+     Le formulaire est envoyé à FormSubmit dans un cadre invisible. Si la page
+     merci.html du site revient dans ce cadre, l'envoi a réussi. Sinon (panne
+     du service, délai dépassé, formulaire pas encore activé), le visiteur
+     reste sur la page et peut ouvrir sa messagerie avec le message prérempli. */
+  function envoyer(f, dest, t, total, statut) {
+    var bouton = f.querySelector(".fc-envoyer"), secours = f.querySelector(".fc-secours");
+    if (secours) secours.remove();
+    bouton.disabled = true;
+    statut.className = "fc-statut"; statut.textContent = "⏳ Envoi en cours…";
+    var nom = "fcCadre" + Date.now(), cadre = document.createElement("iframe");
+    cadre.name = nom; cadre.className = "fc-cadre"; cadre.setAttribute("aria-hidden", "true"); cadre.tabIndex = -1;
+    document.body.appendChild(cadre);
+    var fini = false, delai, chargements = 0;
+    function terminer(ok) {
+      if (fini) return; fini = true; clearTimeout(delai); bouton.disabled = false;
+      setTimeout(function () { cadre.remove(); }, 1000);
+      if (ok) {
+        statut.className = "fc-statut ok"; statut.textContent = "✅ Merci, votre message a bien été envoyé au collectif.";
+        f.reset(); if (f._maj) f._maj();
+      } else afficherSecours(f, dest, t, total, statut);
+    }
+    cadre.addEventListener("load", function () {
+      chargements++;
+      var adresse = "";
+      try { adresse = cadre.contentWindow.location.href; } catch (x) { adresse = "autre-site"; }
+      if (/merci\.html/.test(adresse)) terminer(true);
+      else if (adresse !== "about:blank" && chargements > 0) {
+        /* une page de FormSubmit (erreur, activation…) s'est affichée à la place de merci.html */
+        setTimeout(function () { terminer(false); }, 6000);
+      }
+    });
+    delai = setTimeout(function () { terminer(false); }, total > 2 * 1024 * 1024 ? 60000 : 25000);
+    f.target = nom;
+    HTMLFormElement.prototype.submit.call(f);
+  }
+
+  function texteMessage(f, t) {
+    var v = function (n) { var e = f.elements[n]; return e ? String(e.value || "").trim() : ""; };
+    var l = ["Type de demande : " + t, "Émetteur : " + v("emetteur"), "Email : " + v("email")];
+    if (/^Proposition/.test(t)) l.push("Outil concerné : " + (v("outil_concerne") || "—"), "Type de modification : " + (v("type_modification") || "—"));
+    l.push("", v("message"), "", "— Message envoyé depuis le Kit collectif MSS BZH");
+    return l.join("\n");
+  }
+  function afficherSecours(f, dest, t, total, statut) {
+    statut.className = "fc-statut erreur";
+    statut.textContent = "⚠️ Le service d'envoi ne répond pas pour le moment : votre message n'est pas parti.";
+    var sujet = f.elements._subject.value, corps = texteMessage(f, t);
+    var noms = []; f.querySelectorAll("input[type=file]").forEach(function (i) { Array.prototype.forEach.call(i.files || [], function (fi) { noms.push(fi.name); }); });
+    var box = document.createElement("div"); box.className = "fc-secours";
+    box.innerHTML = "<p><b>Envoyez-le directement depuis votre messagerie</b> : le message est déjà rédigé, adressé à <b>" + esc(dest) + "</b>." +
+      (noms.length ? " Pensez à y joindre vos fichiers : <b>" + noms.map(esc).join(", ") + "</b>." : "") + "</p>" +
+      '<div class="fc-actions"><a class="fc-envoyer" href="mailto:' + esc(dest) + "?subject=" + encodeURIComponent(sujet) + "&body=" + encodeURIComponent(corps) + '">✉️ Ouvrir ma messagerie</a>' +
+      '<button type="button" class="fc-copier">📋 Copier le message</button></div>' +
+      '<p class="fc-aide">Messagerie en ligne (Gmail, Outlook…) : cliquez sur « Copier le message », puis collez-le dans un nouveau courriel à cette adresse. Vous pouvez aussi réessayer « Envoyer au collectif » dans quelques minutes.</p>';
+    statut.parentNode.insertBefore(box, statut.nextSibling);
+    box.querySelector(".fc-copier").onclick = function () {
+      var texte = "À : " + dest + "\nObjet : " + sujet + "\n\n" + corps;
+      var ok = function () { box.querySelector(".fc-copier").textContent = "✅ Message copié"; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texte).then(ok, function () { copieSecours(texte); ok(); });
+      else { copieSecours(texte); ok(); }
+    };
+  }
+  function copieSecours(t) { var ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch (x) {} ta.remove(); }
 
   /* ---------- GitHub ---------- */
   function jeton() { try { return sessionStorage.getItem(CLE_JETON) || ""; } catch (e) { return ""; } }
