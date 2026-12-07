@@ -57,6 +57,7 @@
 
   /* ---------- barre de connexion (bas du menu) ---------- */
   function majBarre() {
+    var me = $("lnkModeEmploi"); if (me) me.hidden = role() !== "admin";
     var box = $("compteBox"); if (!box) return;
     var s = lireSession();
     if (!s) { box.innerHTML = '<a href="#" id="lnkConnexion">🔒 Connexion</a>'; $("lnkConnexion").onclick = function (e) { e.preventDefault(); ouvrirConnexion(); }; }
@@ -294,6 +295,8 @@
       return;
     }
     v.innerHTML =
+      '<div class="adm-onglets" role="tablist"><button type="button" class="adm-onglet actif" data-onglet="admSauv" role="tab">💾 Sauvegardes et comptes</button><button type="button" class="adm-onglet" data-onglet="admStats" role="tab">📊 Statistiques</button><a class="adm-onglet" href="mode-emploi.html" target="_blank">📘 Mode d\'emploi</a></div>' +
+      '<div id="admStats" class="adm-panneau" hidden></div><div id="admSauv" class="adm-panneau">' +
       '<div class="adm-carte"><h2>🔑 Accès GitHub</h2>' +
       '<p>Le site est stocké sur GitHub, dépôt <b>' + esc(reglages.depot || "non configuré") + '</b>. Télécharger une sauvegarde ne demande rien. Pour <b>créer un point de sauvegarde, restaurer ou changer un mot de passe</b>, collez un jeton GitHub personnel (droit « Contents : Read and write » sur ce dépôt). Il reste dans ce navigateur jusqu\'à la déconnexion ou la fermeture de l\'onglet.</p>' +
       '<div class="adm-ligne-form"><input type="password" id="admJeton" placeholder="Jeton GitHub (github_pat_…)" autocomplete="off"><button id="admJetonOk" class="btn-primaire">Enregistrer</button><button id="admJetonSuppr" class="btn-ghost">Effacer</button></div>' +
@@ -315,7 +318,15 @@
       '<div class="adm-carte"><h2>👥 Comptes</h2><p>Changer le mot de passe d\'un compte (la modification est enregistrée dans <code>comptes.txt</code> sur GitHub).</p>' +
       '<div class="adm-ligne-form"><select id="admCompte"></select><input type="password" id="admMdp1" placeholder="Nouveau mot de passe" autocomplete="new-password"><input type="password" id="admMdp2" placeholder="Confirmer" autocomplete="new-password"><button id="admMdpOk" class="btn-primaire">Enregistrer</button></div></div>' +
 
-      '<div class="adm-carte"><h2>📝 Journal</h2><div id="admJournal" class="adm-journal"></div></div>';
+      '<div class="adm-carte"><h2>📝 Journal</h2><div id="admJournal" class="adm-journal"></div></div></div>';
+    v.querySelectorAll(".adm-onglet[data-onglet]").forEach(function (b) {
+      b.onclick = function () {
+        v.querySelectorAll(".adm-onglet[data-onglet]").forEach(function (x) { x.classList.toggle("actif", x === b); });
+        v.querySelectorAll(".adm-panneau").forEach(function (p) { p.hidden = p.id !== b.getAttribute("data-onglet"); });
+        if (b.getAttribute("data-onglet") === "admStats") afficherStats();
+      };
+    });
+    oeilMotsDePasse(v);
 
     var majJeton = function () { $("admJetonEtat").textContent = jeton() ? "✅ Jeton enregistré pour cette session." : "Aucun jeton : seules la consultation et le téléchargement sont possibles."; };
     majJeton();
@@ -463,12 +474,156 @@
       .then(function () { occupe(false); });
   }
 
+  /* ---------- afficher / masquer les mots de passe ---------- */
+  function oeilMotsDePasse(racine) {
+    racine.querySelectorAll('input[type=password]:not([data-oeil])').forEach(function (inp) {
+      inp.setAttribute("data-oeil", "1");
+      var w = document.createElement("span"); w.className = "mdp-champ";
+      inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+      var b = document.createElement("button"); b.type = "button"; b.className = "mdp-oeil"; b.textContent = "👁"; b.title = "Afficher le mot de passe"; b.setAttribute("aria-label", "Afficher le mot de passe");
+      b.onclick = function () {
+        var voir = inp.type === "password"; inp.type = voir ? "text" : "password";
+        b.textContent = voir ? "🙈" : "👁"; b.title = voir ? "Masquer le mot de passe" : "Afficher le mot de passe"; b.setAttribute("aria-label", b.title); inp.focus();
+      };
+      w.appendChild(b);
+    });
+  }
+
+  /* ---------- date de la dernière mise à jour (dernier dépôt sur GitHub) ---------- */
+  function derniereMaj() {
+    var box = $("derniereMaj"); if (!box) return;
+    var ecrire = function (d) { if (!d || isNaN(d)) return; box.textContent = "Mise à jour le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) + " à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); box.hidden = false; };
+    var cle = "kit-derniere-maj", c = null;
+    try { c = JSON.parse(sessionStorage.getItem(cle) || "null"); } catch (e) {}
+    if (c && Date.now() - c.lu < 10 * 60 * 1000) { ecrire(new Date(c.date)); return; }
+    var secours = function () { return fetch("menu.txt", { method: "HEAD", cache: "no-store" }).then(function (r) { var lm = r.headers.get("Last-Modified"); if (lm) ecrire(new Date(lm)); }).catch(function () {}); };
+    if (!reglages.depot) { secours(); return; }
+    fetch("https://api.github.com/repos/" + reglages.depot + "/commits?per_page=1", { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (j) { var d = j && j[0] && j[0].commit && j[0].commit.committer.date; if (!d) throw 0; try { sessionStorage.setItem(cle, JSON.stringify({ date: d, lu: Date.now() })); } catch (e) {} ecrire(new Date(d)); })
+      .catch(secours);
+  }
+
+  /* ---------- statistiques de fréquentation (GoatCounter, sans cookie) ---------- */
+  function cheminPage() { return location.pathname + (location.hash || "#/accueil").split("?")[0]; }
+  function compterVisites() {
+    if (!reglages.goat || location.protocol === "file:" || /^(localhost|127\.)/.test(location.hostname)) return;
+    window.goatcounter = { no_onload: true };
+    var envoyer = function () {
+      if (role() === "admin" || /#\/admin/.test(location.hash)) return;   /* les passages de l'administrateur ne sont pas comptés */
+      if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: cheminPage(), title: document.title.replace(/ – .*$/, "") });
+    };
+    var sc = document.createElement("script"); sc.async = true; sc.src = "https://gc.zgo.at/count.js";
+    sc.setAttribute("data-goatcounter", "https://" + reglages.goat + ".goatcounter.com/count");
+    sc.onload = function () { setTimeout(envoyer, 300); };
+    document.head.appendChild(sc);
+    window.addEventListener("hashchange", function () { setTimeout(envoyer, 300); });
+  }
+  var CLE_GOAT = "kit-cle-goatcounter";
+  function cleGoat() { try { return sessionStorage.getItem(CLE_GOAT) || ""; } catch (e) { return ""; } }
+  function goat(chemin, params) {
+    var q = Object.keys(params || {}).map(function (k) { return k + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch("https://" + reglages.goat + ".goatcounter.com/api/v0" + chemin + (q ? "?" + q : ""), { headers: { Authorization: "Bearer " + cleGoat(), "Content-Type": "application/json" } })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} if (!r.ok) { var err = new Error((j && (j.error || (j.errors && JSON.stringify(j.errors)))) || ("Erreur " + r.status)); err.status = r.status; throw err; } return j; }); });
+  }
+  function isoHeure(d) { var x = new Date(d); x.setMinutes(0, 0, 0); return x.toISOString().replace(/\.\d{3}Z$/, "Z"); }
+  var periodeStats = "30";
+  function afficherStats() {
+    var p = $("admStats"); if (!p) return;
+    if (!reglages.goat) {
+      p.innerHTML = '<div class="adm-carte"><h2>📊 Statistiques de fréquentation</h2><p>Les statistiques ne sont pas encore activées. Elles utilisent <b>GoatCounter</b>, un service gratuit pour les associations, sans cookie et sans bandeau de consentement.</p><ol class="adm-etapes"><li>Créez un compte sur <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com</a> avec l\'adresse du collectif. Choisissez un code de site, par exemple <b>kitmss</b> (le tableau de bord sera https://kitmss.goatcounter.com).</li><li>Dans <code>menu.txt</code>, complétez la ligne <code>Statistiques GoatCounter :</code> avec ce code, puis publiez le fichier sur GitHub. Le comptage commence aussitôt.</li><li>Pour voir les chiffres ici : sur GoatCounter, menu de votre compte › <b>API</b> › créez une clé avec le droit « Read statistics », puis collez-la dans cet onglet.</li></ol></div>';
+      return;
+    }
+    var tableau = "https://" + reglages.goat + ".goatcounter.com";
+    p.innerHTML =
+      '<div class="adm-carte"><h2>📊 Statistiques de fréquentation</h2>' +
+      '<p>Pages vues comptées par GoatCounter (sans cookie ; les passages de l\'administrateur ne sont pas comptés). Tableau de bord complet : <a href="' + tableau + '" target="_blank" rel="noopener">' + esc(tableau.replace("https://", "")) + "</a>.</p>" +
+      '<div class="adm-ligne-form"><input type="password" id="admCleGoat" placeholder="Clé API GoatCounter (lecture des statistiques)" autocomplete="off"><button id="admCleGoatOk" class="btn-primaire">Enregistrer</button></div>' +
+      '<div class="adm-ligne-form adm-periodes">' + [["7", "7 jours"], ["30", "30 jours"], ["90", "3 mois"], ["365", "12 mois"]].map(function (x) { return '<button type="button" class="btn-ghost' + (x[0] === periodeStats ? " actif" : "") + '" data-periode="' + x[0] + '">' + x[1] + "</button>"; }).join("") + '<button type="button" class="btn-ghost" id="admStatsCsv">⬇️ Export CSV</button></div>' +
+      '<p class="adm-etat" id="admStatsEtat"></p></div><div id="admStatsCorps"></div>';
+    oeilMotsDePasse(p);
+    $("admCleGoatOk").onclick = function () { var t = $("admCleGoat").value.trim(); if (!t) return; try { sessionStorage.setItem(CLE_GOAT, t); } catch (e) {} $("admCleGoat").value = ""; chargerStats(); };
+    p.querySelectorAll("[data-periode]").forEach(function (b) { b.onclick = function () { periodeStats = b.getAttribute("data-periode"); p.querySelectorAll("[data-periode]").forEach(function (x) { x.classList.toggle("actif", x === b); }); chargerStats(); }; });
+    $("admStatsCsv").onclick = exporterStats;
+    chargerStats();
+  }
+  var dernieresStats = null;
+  function chargerStats() {
+    var etat = $("admStatsEtat"), corps = $("admStatsCorps"); if (!etat) return;
+    if (!cleGoat()) { etat.textContent = "Collez la clé API GoatCounter pour afficher les chiffres ici (ou ouvrez le tableau de bord complet ci-dessus)."; corps.innerHTML = ""; return; }
+    etat.textContent = "⏳ Chargement des statistiques…";
+    var jours = parseInt(periodeStats, 10), fin = new Date(Date.now() + 3600 * 1000), debut = new Date(Date.now() - jours * 86400 * 1000);
+    var prm = { start: isoHeure(debut), end: isoHeure(fin) };
+    var groupe = jours > 120 ? "week" : "day";
+    var autres = ["toprefs", "browsers", "systems", "sizes", "locations"];
+    Promise.all([
+      goat("/stats/total", prm),
+      goat("/stats/hits", Object.assign({ limit: 100, group: groupe }, prm))
+    ].concat(autres.map(function (k) { return goat("/stats/" + k, Object.assign({ limit: 10 }, prm)).catch(function () { return { stats: [] }; }); })))
+      .then(function (r) {
+        var total = r[0] || {}, hits = (r[1] && r[1].hits) || [];
+        dernieresStats = { hits: hits, debut: debut, fin: fin };
+        var serie = (total.stats || []).map(function (s) { return { jour: s.day, n: s.daily != null ? s.daily : (s.hourly || []).reduce(function (a, b) { return a + b; }, 0) }; });
+        var totalVues = total.total != null ? total.total : hits.reduce(function (a, h) { return a + (h.count || 0); }, 0);
+        var moy = serie.length ? Math.round(totalVues / serie.length * 10) / 10 : 0;
+        var meilleur = serie.reduce(function (m, s) { return s.n > (m ? m.n : -1) ? s : m; }, null);
+        var html = '<div class="adm-kpis">' +
+          kpi("Pages vues", totalVues) + kpi("Moyenne par jour", String(moy).replace(".", ",")) + kpi("Pages consultées", hits.length) +
+          kpi("Meilleur jour", meilleur && meilleur.n ? new Date(meilleur.jour).toLocaleDateString("fr-FR") + " (" + meilleur.n + ")" : "—") + "</div>";
+        html += '<div class="adm-carte"><h3>Évolution des pages vues</h3>' + histogramme(serie) + "</div>";
+        var maxP = hits.reduce(function (m, h) { return Math.max(m, h.count || 0); }, 0) || 1;
+        html += '<div class="adm-carte"><h3>Fréquentation de chaque page</h3><table class="adm-table"><tr><th>Page</th><th class="num">Vues</th><th class="num">Part</th><th>Répartition</th><th>Tendance</th></tr>' +
+          (hits.length ? hits.map(function (h) {
+            var pts = (h.stats || []).map(function (s) { return s.daily != null ? s.daily : (s.weekly != null ? s.weekly : (s.hourly || []).reduce(function (a, b) { return a + b; }, 0)); });
+            return "<tr><td><b>" + esc(h.title || nomPage(h.path)) + '</b><br><span class="adm-chemin">' + esc(nomPage(h.path)) + '</span></td><td class="num">' + (h.count || 0) + '</td><td class="num">' + (totalVues ? Math.round(100 * (h.count || 0) / totalVues) : 0) + ' %</td><td><span class="adm-barre"><span style="width:' + Math.round(100 * (h.count || 0) / maxP) + '%"></span></span></td><td>' + sparkline(pts) + "</td></tr>";
+          }).join("") : '<tr><td colspan="5" class="adm-vide">Aucune visite sur la période.</td></tr>') + "</table></div>";
+        var titres = { toprefs: "🔗 D'où viennent les visiteurs", browsers: "🌐 Navigateurs", systems: "💻 Systèmes", sizes: "📱 Tailles d'écran", locations: "📍 Pays" };
+        html += '<div class="adm-grille-stats">' + autres.map(function (k, i) {
+          var st = (r[2 + i] && r[2 + i].stats) || [], tot = st.reduce(function (a, s) { return a + (s.count || 0); }, 0) || 1;
+          return '<div class="adm-carte"><h3>' + titres[k] + "</h3>" + (st.length ? '<table class="adm-table compacte">' + st.map(function (s) { return "<tr><td>" + esc(s.name || "(direct ou inconnu)") + '</td><td class="num">' + (s.count || 0) + '</td><td class="num">' + Math.round(100 * (s.count || 0) / tot) + " %</td></tr>"; }).join("") + "</table>" : '<p class="adm-vide">Pas de données.</p>') + "</div>";
+        }).join("") + "</div>";
+        corps.innerHTML = html;
+        etat.textContent = "Période : du " + debut.toLocaleDateString("fr-FR") + " au " + new Date().toLocaleDateString("fr-FR") + ".";
+      })
+      .catch(function (e) {
+        corps.innerHTML = "";
+        etat.textContent = e.status === 401 || e.status === 403 ? "❌ Clé API refusée par GoatCounter : vérifiez-la (droit « Read statistics »)." : "❌ Statistiques indisponibles : " + e.message + ". Le tableau de bord complet reste accessible par le lien ci-dessus.";
+        if (e.status === 401 || e.status === 403) { try { sessionStorage.removeItem(CLE_GOAT); } catch (x) {} }
+      });
+  }
+  function kpi(lib, val) { return '<div class="adm-kpi"><span class="adm-kpi-val">' + esc(val) + '</span><span class="adm-kpi-lib">' + esc(lib) + "</span></div>"; }
+  function nomPage(p) { var h = String(p || "").split("#")[1] || "/accueil"; return h.replace(/^\/r\//, "").replace(/^\//, "") || "accueil"; }
+  function histogramme(serie) {
+    if (!serie.length) return '<p class="adm-vide">Pas de données.</p>';
+    var max = serie.reduce(function (m, s) { return Math.max(m, s.n); }, 0) || 1, w = 760, h = 160, bw = w / serie.length;
+    var barres = serie.map(function (s, i) {
+      var bh = Math.round((h - 20) * s.n / max), d = new Date(s.jour);
+      return '<rect x="' + (i * bw + 1).toFixed(1) + '" y="' + (h - 18 - bh) + '" width="' + Math.max(1, bw - 2).toFixed(1) + '" height="' + bh + '" rx="2"><title>' + d.toLocaleDateString("fr-FR") + " : " + s.n + " vue" + (s.n > 1 ? "s" : "") + "</title></rect>";
+    }).join("");
+    var pas = Math.max(1, Math.ceil(serie.length / 8)), etiq = serie.map(function (s, i) { return i % pas ? "" : '<text x="' + (i ? (i * bw + bw / 2).toFixed(1) : 0) + '" y="' + (h - 4) + '" text-anchor="' + (i ? "middle" : "start") + '">' + new Date(s.jour).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + "</text>"; }).join("");
+    return '<svg class="adm-histo" viewBox="0 0 ' + w + " " + h + '" preserveAspectRatio="none" role="img" aria-label="Pages vues par jour">' + barres + etiq + '<text x="0" y="10" class="adm-max">max ' + max + "</text></svg>";
+  }
+  function sparkline(pts) {
+    if (!pts.length) return "";
+    var max = Math.max.apply(null, pts) || 1, w = 110, h = 24;
+    var d = pts.map(function (v, i) { return (i ? "L" : "M") + (pts.length > 1 ? (i * w / (pts.length - 1)).toFixed(1) : 0) + " " + (h - 2 - (h - 4) * v / max).toFixed(1); }).join(" ");
+    return '<svg class="adm-spark" viewBox="0 0 ' + w + " " + h + '"><path d="' + d + '"/></svg>';
+  }
+  function exporterStats() {
+    if (!dernieresStats) { alert("Chargez d'abord les statistiques."); return; }
+    var lignes = [["Page", "Chemin", "Vues"]].concat(dernieresStats.hits.map(function (h) { return [h.title || nomPage(h.path), h.path, h.count || 0]; }));
+    var csv = "\ufeff" + lignes.map(function (l) { return l.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = "statistiques-kit-mss-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+  }
+
   /* ---------- branchement avec kit.js ---------- */
   window.KitAdmin = {
     init: function (R) {
       reglages.depot = String(R.depot || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
       if (!reglages.depot) { var m = /^([^.]+)\.github\.io$/.exec(location.hostname), seg = location.pathname.split("/").filter(Boolean)[0]; if (m && seg) reglages.depot = m[1] + "/" + seg; }
-      majBarre();
+      reglages.goat = String(R.goat || "").trim().replace(/^https?:\/\//, "").replace(/\.goatcounter\.com.*$/, "");
+      majBarre(); compterVisites(); derniereMaj(); oeilMotsDePasse(document);
     },
     afficher: afficher,
     initForm: initForm,

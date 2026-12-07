@@ -106,7 +106,8 @@
         titre: cfg.val("Titre") || "Kit", soustitre: cfg.val("Sous-titre"),
         accueil: cfg.val("Message d'accueil", "Accueil"), couleur: cfg.val("Couleur"),
         logo: cfg.val("Logo"),
-        depot: cfg.val("Dépôt GitHub")
+        depot: cfg.val("Dépôt GitHub"),
+        goat: cfg.val("Statistiques GoatCounter")
       };
       S.infos = [];
       Object.keys(cfg.listes).forEach(function (k) { if (/^derni/.test(k)) S.infos = cfg.listes[k]; });

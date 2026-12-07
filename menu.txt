@@ -12,6 +12,8 @@ Message d'accueil : Retrouvez ici le rôle des MSS, les procédures, la liste de
 Couleur : #0f766e
 # Dépôt GitHub du site (propriétaire/nom) : utilisé par l'Administration pour les sauvegardes
 Dépôt GitHub : collectifmssbzh/kitmss
+# Statistiques de fréquentation : code du site sur goatcounter.com (ex. kitmss) ; vide = pas de statistiques
+Statistiques GoatCounter : 
 
 
 # ---------------------------------------------------------------------
