@@ -6,7 +6,7 @@
 
 ## Le prompt
 
-Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour les Maisons Sport-Santé (MSS) de Bretagne. Il est publié sur GitHub Pages (dépôt `oisclmanu-dev/kit-mss`, adresse https://oisclmanu-dev.github.io/kit-mss/). Le zip joint contient la version actuelle.
+Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour les Maisons Sport-Santé (MSS) de Bretagne. Il est publié sur GitHub Pages (dépôt `collectifmssbzh/kitmss`, adresse https://collectifmssbzh.github.io/kitmss/). Le zip joint contient la version actuelle.
 
 ### Ce que je veux cette fois
 

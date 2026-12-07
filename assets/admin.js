@@ -28,11 +28,13 @@
   function chargerComptes() {
     if (comptes) return Promise.resolve(comptes);
     return fetch("comptes.txt", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
-      comptes = t.split(/\r?\n/).filter(function (l) { return l.trim() && l.trim().charAt(0) !== "#"; }).map(function (l) {
+      var liste = t.split(/\r?\n/).filter(function (l) { return l.trim() && l.trim().charAt(0) !== "#"; }).map(function (l) {
         var p = l.split("|").map(function (x) { return x.trim(); });
         return { role: p[0], id: (p[1] || "").toLowerCase(), sel: p[2], iter: parseInt(p[3], 10) || 150000, emp: (p[4] || "").toLowerCase() };
-      });
-      return comptes;
+      }).filter(function (c) { return c.id && c.sel && c.emp; });
+      /* liste vide (fichier pas encore publié, réseau…) : on ne la garde pas, on réessaiera */
+      if (liste.length) comptes = liste;
+      return liste;
     });
   }
   function hex2buf(h) { var a = new Uint8Array(h.length / 2); for (var i = 0; i < a.length; i++) a[i] = parseInt(h.substr(i * 2, 2), 16); return a; }
@@ -44,8 +46,9 @@
     }).then(buf2hex);
   }
   function verifier(id, mdp) {
-    id = String(id || "").trim().toLowerCase();
+    id = String(id || "").trim().toLowerCase(); mdp = String(mdp || "").replace(/^\s+|\s+$/g, "");
     return chargerComptes().then(function (cs) {
+      if (!cs.length) throw new Error("comptes");
       var c = cs.filter(function (x) { return x.id === id; })[0];
       if (!c) return null;
       return empreinte(id, mdp, c.sel, c.iter).then(function (e) { return e === c.emp ? { role: c.role, id: c.id } : null; });
@@ -72,7 +75,7 @@
         if (!c) { $("loginMsg").textContent = "Identifiant ou mot de passe incorrect."; return; }
         ecrireSession({ role: c.role, id: c.id }); m.hidden = true; majBarre(); majFormulaires();
         if (apres) apres(); else if (c.role === "admin") location.hash = "#/admin";
-      }).catch(function () { $("loginMsg").textContent = "Connexion impossible dans ce navigateur."; });
+      }).catch(function (err) { $("loginMsg").textContent = err && err.message === "comptes" ? "La liste des comptes n'est pas encore disponible (site en cours de publication ?). Réessayez dans une minute." : "Connexion impossible dans ce navigateur."; });
     };
   }
 
