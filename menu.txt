@@ -1,0 +1,44 @@
+# =====================================================================
+#  MENU GÉNÉRAL DU SITE
+#  • Réglages du site : lignes "Clé : valeur"
+#  • [Menu] : une ligne par rubrique, dans l'ordre d'affichage.
+#    Chaque ligne = le nom EXACT d'un dossier situé dans "rubriques".
+#  • Les lignes commençant par # sont ignorées.
+# =====================================================================
+
+Titre : Kit collectif MSS BZH
+Sous-titre : Maisons Sport-Santé
+Message d'accueil : Retrouvez ici le rôle des MSS, les procédures, la liste des MSS du collectif, les partenaires, les financements, les contacts, les formations, des outils, des documents modèles et le livret d'accueil des nouvelles MSS.
+Couleur : #0f766e
+# Dépôt GitHub du site (propriétaire/nom) : utilisé par l'Administration pour les sauvegardes
+Dépôt GitHub : oisclmanu-dev/kit-mss
+
+
+# ---------------------------------------------------------------------
+#  [Dernières informations] : le flash affiché sur la page d'accueil.
+#  Une ligne par information : Libellé | lien | date | courte description
+#  Le lien peut être une adresse internet, un fichier du kit ou une rubrique (#/r/...).
+#  Chaque ligne s'affiche en miniature : vignette pour un lien YouTube, pictogramme selon le type (Word, présentation, PDF, rubrique, lien).
+#  Laissez la section vide pour masquer le flash.
+# ---------------------------------------------------------------------
+[Dernières informations]
+Webinaire « Activité physique & santé mentale » | https://www.youtube.com/watch?v=6pcoCGn-q_o | Collectif MSS Bzh
+Webinaire « Activité physique & oncologie » | https://www.youtube.com/watch?v=R-DGAMxUrPU | Collectif MSS Bzh
+Le livret d'accueil des nouvelles MSS | #/r/livret-d-accueil | Novembre 2026 | Kit d'accueil à générer en PDF, filtrable par département et statut juridique
+Livre blanc des Maisons Sport-Santé bretonnes – synthèse stratégique | rubriques/Outils/documents/Livre-blanc-MSS-bretonnes-synthese-strategique.docx | Novembre 2026
+Plaidoyer pour les Maisons Sport-Santé bretonnes | rubriques/Documents modeles/documents/Plaidoyer et livre blanc/Plaidoyer-MSS-bretonnes.docx | Novembre 2026 | Investir dans la prévention, c'est investir dans les territoires
+Cahiers de présentation par secteur (santé, social, collectivités, entreprises…) | #/r/documents-modeles | Novembre 2026 | 8 cahiers pour présenter les MSS à chaque type de partenaire
+
+[Menu]
+Presentation du role des MSS
+Procedure Habilitation & extension MSS
+Identification structures Sport Sante
+Liste MSS collectif
+Partenaires
+Financements
+Contacts
+Nous contacter
+Formations
+Outils
+Documents modeles
+Livret d'accueil
