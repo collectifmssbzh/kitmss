@@ -16,7 +16,7 @@ Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour 
 
 ### 1. Comment fonctionne l'outil (à respecter impérativement)
 
-- **Site 100 % statique, sans PHP ni base de données.** Une connexion simple existe (`comptes.txt`, empreintes PBKDF2, gérée par `assets/admin.js`) pour l'espace MSS et la page Administration (sauvegardes GitHub) ; le formulaire « Nous contacter » passe par FormSubmit. Ne jamais écrire un mot de passe en clair dans le dépôt. Le moteur `assets/kit.js` lit des fichiers texte avec `fetch()`. Ne modifie le moteur que si c'est indispensable, et dis-le.
+- **Site 100 % statique, sans PHP ni base de données.** Une connexion simple et obligatoire existe (`comptes.txt`, empreintes PBKDF2, gérée par `assets/admin.js`) avec trois comptes : `admin`, `mss`, `partenaire` (le partenaire ne voit ni les documents joints ni les rubriques marquées `Accès partenaire : non`). L'application est installable (`manifest.webmanifest`, `sw.js`) ; le formulaire « Nous contacter » passe par FormSubmit. Ne jamais écrire un mot de passe en clair dans le dépôt. Le moteur `assets/kit.js` lit des fichiers texte avec `fetch()`. Ne modifie le moteur que si c'est indispensable, et dis-le.
 - **`menu.txt`** contient les réglages du site et la section `[Menu]`, qui liste les dossiers de `rubriques/` dans l'ordre d'affichage.
 - **Chaque rubrique** (`rubriques/<Dossier>/`) contient :
   - un `config.txt` (`Titre`, `Introduction`, `Filtres`, `Titre des blocs`, section `[Blocs]`, section `[Documents]` avec des lignes `Catégorie : …`) ;
@@ -37,6 +37,8 @@ Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour 
 
 ### 2. Règles sur les informations
 
+0. **Fiches validées — intouchables** : le fichier `validations.txt` liste les fiches validées (origine « développeur » = informations du collectif, « admin » = validées dans l'administration). **Ne modifie jamais le `config.txt` d'une fiche listée dans `validations.txt`**, même si internet donne une autre information : signale l'écart dans le journal et laisse-moi décider. Ne modifie pas non plus `validations.txt` toi-même. Les autres fiches s'affichent « à confirmer » jusqu'à validation.
+
 1. **Coordonnées** : publie un téléphone, un email ou un nom de personne uniquement s'il est visible sur une page internet publique, sauf les référents du collectif que je t'indique moi-même. En cas de doute, laisse le champ vide.
 2. **Sources** : n'invente jamais une adresse internet. N'utilise que des liens réellement consultés (recherche ou page lue). Si un site refuse l'accès, ne le contourne pas : dis-le et passe à une autre source officielle.
 3. **Priorité aux sources officielles** : ARS Bretagne, ac-rennes.fr, annuaire Service-Public, sports.gouv.fr, Légifrance, sites des préfectures, sites des structures elles-mêmes.
@@ -51,6 +53,7 @@ Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour 
 | **Procedure Habilitation & extension MSS** | Appel à projets d'habilitation en cours, dates limites, procédure d'extension, cahier des charges, liens des démarches en ligne | https://www.bretagne.ars.sante.fr/appel-projets-pour-lhabilitation-de-nouvelles-maisons-sport-sante · https://www.demarches-simplifiees.fr/commencer/habilitation-maison-sport-sante · https://demarche.numerique.gouv.fr/commencer/demande-d-extension-de-territoire-d-une-mss-deja-h-2 |
 | **Liste MSS collectif** (blocs) | MSS habilitées en Bretagne (nouvelles, fermées), adresses, statut juridique, téléphone et email publics | https://www.sports.gouv.fr/maisons-sport-sante (carte et liste nationales), sites des MSS. Si la liste du collectif m'est fournie en Excel, elle prime. |
 | **Identification structures Sport Sante** (≈ 270 blocs) | Structures et activités de l'annuaire régional, avec leurs coordonnées publiées | https://bretagne-sport-sante.fr/trouver-une-activite/ — voir la méthode ci-dessous |
+| **Educateurs** (≈ 240 blocs) | Structures et indépendants dont l'encadrement déclaré comprend un enseignant APA ou un éducateur sportif formé (E3S). Champs : `Qualification`, `Mode d'exercice` (« Indépendant (auto-entrepreneur probable) » ou « Au sein d'une structure »), `Structure`, `Département`, coordonnées publiques, `Fiche Bretagne Sport Santé`. Aucun nom de personne qui ne figure pas déjà publiquement comme nom de la structure. | Même annuaire et même méthode que la ligne précédente ; met aussi à jour la ligne `Source :` du `config.txt` (date de relevé) |
 | **Partenaires** (blocs ARS, délégations, DRAJES, SDJES) | Adresses, téléphones, emails génériques | https://www.bretagne.ars.sante.fr/organisation-et-contact · https://www.ac-rennes.fr/drajes-bretagne · annuaire https://lannuaire.service-public.gouv.fr (fiches SDJES 22, 29, 35, 56 et DRAJES) |
 | **Contacts** (collectif + référents du collectif par département) | **Ne pas chercher sur internet** : demande-moi les changements | — |
 | **Financements** (blocs + `page.html`) | Dispositifs encore ouverts, montants, dates limites, lien précis de chaque dispositif (champ `Site`), champ `Type de financement` (Subvention / Appel à projets / Fondation) ; nouveaux appels à projets ARS, DRAJES, ANS, conférences des financeurs 22-29-35-56, fondations (dont Fondation d'entreprise Harmonie Mutuelle) ; tableau des mutuelles qui remboursent l'APA dans `page.html` | Pages « appels à projets » de https://www.bretagne.ars.sante.fr · https://lecompteasso.associations.gouv.fr/ · https://www.pourbienvieillirbretagne.fr/appel-a-projets/ · https://www.agencedusport.fr · https://www.sports.gouv.fr · listing des mutuelles d'Azur Sport Santé https://azursportsante.fr/fr/outils/id-10-listing-des-mutuelles-et-assurances |
@@ -66,7 +69,7 @@ Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour 
 - **Type d'offre** : `APA` uniquement si l'encadrement est assuré par un **enseignant en APA** ; sinon `Sport Santé` (même si l'annuaire classe l'activité « Maladies chroniques »). Une structure avec un enseignant APA et des activités « Forme Santé » reçoit les deux valeurs.
 - **Département** : tiré du code postal, ou de la commune à défaut.
 - **Champs de chaque fiche** : `Activités` (une ligne `• titre — commune — catégorie` par activité), `Encadrement` (profils, sans nom de personne), `Pathologies prises en charge (APA)` et `Fiche Bretagne Sport Santé` (lien vers la fiche d'origine).
-- **Mise à jour** : compare avec les fiches existantes. Ajoute, modifie ou supprime, puis mets à jour `[Blocs]` et le nombre de structures cité dans `page.html`.
+- **Mise à jour** : compare avec les fiches existantes. Ajoute, modifie ou supprime, puis mets à jour `[Blocs]` et la ligne `Source :` du `config.txt` (nombre d'activités et de structures, date du relevé).
 
 ### 4. Déroulé attendu
 
@@ -78,7 +81,8 @@ Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour 
    - générer le livret sans filtre et avec un filtre (département et statut) : 9 pages maximum, aucun texte qui déborde ;
    - générer le kit en PDF ;
    - vérifier que tous les liens `[Documents]` locaux existent ;
-   - vérifier qu'aucun nom de dossier ou de fichier ne contient d'accent.
+   - vérifier qu'aucun nom de dossier ou de fichier ne contient d'accent ;
+   - vérifier que l'empreinte des fiches listées dans `validations.txt` n'a pas changé (aucune fiche « modifiée — à reconfirmer »).
 5. **Livraison** :
    - un nouveau `kit-mss.zip`, avec les fichiers à la racine et le bit exécutable conservé sur `Lancer-en-local-Mac.command` ;
    - le journal des changements avec ses sources ;
@@ -88,6 +92,7 @@ Tu vas mettre à jour le **« Kit collectif MSS BZH »**, un site statique pour 
 ### 5. Ce qu'il ne faut pas faire
 
 - Ajouter du PHP, un service payant ou une nouvelle dépendance en ligne (hors FormSubmit et l'API GitHub déjà utilisés).
+- Modifier une fiche listée dans `validations.txt`.
 - Renommer une rubrique ou un dossier sans me le signaler : un nom de dossier sert aussi d'adresse dans le site.
 - Supprimer une MSS ou une structure sans source montrant qu'elle a fermé ou n'est plus référencée.
 - Publier des données personnelles non publiques, ou inventer une information pour remplir un champ vide.

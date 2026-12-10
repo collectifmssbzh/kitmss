@@ -1,0 +1,15 @@
+{
+  "name": "Kit collectif MSS BZH – Maisons Sport-Santé de Bretagne",
+  "short_name": "Kit MSS BZH",
+  "description": "Kit partagé des Maisons Sport-Santé de Bretagne : structures, éducateurs, outils, financements, formations.",
+  "lang": "fr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "assets/icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

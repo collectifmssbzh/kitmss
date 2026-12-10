@@ -13,6 +13,8 @@
 
 Introduction : Le livret d'accueil des nouvelles Maisons Sport-Santé bretonnes, construit à partir de l'analyse du questionnaire du groupe de travail communication. Cliquez sur « Générer le livret d'accueil » pour obtenir la version imprimable.
 Titre du livret : Bienvenue dans le réseau des Maisons Sport-Santé de Bretagne
+# Accès partenaire : non = rubrique masquée pour le compte « partenaire »
+Accès partenaire : non
 Sous-titre du livret : Livret d'accueil des nouvelles MSS
 Mention du livret : Collectif des Maisons Sport-Santé de Bretagne
 

@@ -13,6 +13,8 @@
 # =====================================================================
 
 Titre : Documents modèles
+# Accès partenaire : non = rubrique masquée pour le compte « partenaire »
+Accès partenaire : non
 Introduction : Des modèles prêts à adapter, partagés par les MSS du collectif : conventions, supports de communication et capsules vidéos.
 Titre des documents : Modèles à télécharger
 

@@ -6,6 +6,12 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Kit collectif MSS BZH – Maisons Sport-Santé</title>
 <link rel="stylesheet" href="assets/kit.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="assets/icones/icone-192.png">
+<link rel="apple-touch-icon" href="assets/icones/icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kit MSS BZH">
 </head>
 <body>
 <!-- Ce fichier ne se modifie pas. Le contenu vient de menu.txt et du dossier rubriques (voir mode-emploi.html). -->
@@ -19,7 +25,7 @@
       </div>
     </div>
     <nav class="nav" id="nav" aria-label="Menu principal"></nav>
-    <div class="sidebar-foot"><a href="mode-emploi.html" target="_blank" id="lnkModeEmploi" hidden>📘 Mode d'emploi</a><div class="compte-box" id="compteBox"></div><div class="derniere-maj" id="derniereMaj" hidden></div></div>
+    <div class="sidebar-foot"><a href="#" id="lnkInstaller" class="lnk-installer" hidden>📲 Installer l'application</a><a href="mode-emploi.html" target="_blank" id="lnkModeEmploi" hidden>📘 Mode d'emploi</a><div class="compte-box" id="compteBox"></div><div class="derniere-maj" id="derniereMaj" hidden></div></div>
   </aside>
 
   <div class="main">
@@ -105,8 +111,10 @@
 <div class="modal" id="loginModal" hidden>
   <form class="modal-box" id="loginForm" autocomplete="on">
     <h2>🔒 Connexion</h2>
+    <p class="login-intro">Le kit est réservé aux membres du collectif MSS Bretagne et à ses partenaires. Connectez-vous avec l'identifiant qui vous a été transmis.</p>
     <label class="lv-champ">Identifiant<input type="text" id="loginId" autocomplete="username" required></label>
     <label class="lv-champ">Mot de passe<input type="password" id="loginMdp" autocomplete="current-password" required></label>
+    <label class="login-garder"><input type="checkbox" id="loginGarder"> Rester connecté sur cet appareil</label>
     <p class="pdf-aide" id="loginMsg" role="status"></p>
     <div class="modal-actions"><button type="button" class="btn-ghost" id="loginAnnuler">Annuler</button><button type="submit" class="btn-primaire">Se connecter</button></div>
   </form>

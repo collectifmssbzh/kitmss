@@ -19,8 +19,17 @@
   var EMAIL_COLLECTIF = "collectifmssbzh@gmail.com";
   var reglages = { depot: "", email: EMAIL_COLLECTIF };
 
-  function lireSession() { try { return JSON.parse(sessionStorage.getItem(CLE_SESSION) || "null"); } catch (e) { return null; } }
-  function ecrireSession(s) { try { if (s) sessionStorage.setItem(CLE_SESSION, JSON.stringify(s)); else sessionStorage.removeItem(CLE_SESSION); } catch (e) {} }
+  /* session : le temps de l'onglet, ou sur l'appareil si « Rester connecté » est coché */
+  function lireSession() { try { return JSON.parse(sessionStorage.getItem(CLE_SESSION) || localStorage.getItem(CLE_SESSION) || "null"); } catch (e) { return null; } }
+  function ecrireSession(s, garder) {
+    try {
+      sessionStorage.removeItem(CLE_SESSION); localStorage.removeItem(CLE_SESSION);
+      if (s) (garder ? localStorage : sessionStorage).setItem(CLE_SESSION, JSON.stringify(s));
+    } catch (e) {}
+  }
+  /* connexion obligatoire : le kit reste masqué tant que personne n'est connecté */
+  function verrouiller() { document.body.classList.add("verrou"); ouvrirConnexion(null, true); }
+  function appliquerRole() { if (window.KitRole) window.KitRole(role()); }
   function role() { var s = lireSession(); return s ? s.role : ""; }
 
   /* ---------- comptes ---------- */
@@ -62,20 +71,22 @@
     var s = lireSession();
     if (!s) { box.innerHTML = '<a href="#" id="lnkConnexion">🔒 Connexion</a>'; $("lnkConnexion").onclick = function (e) { e.preventDefault(); ouvrirConnexion(); }; }
     else {
-      box.innerHTML = '<span class="compte-nom">👤 ' + esc(s.role === "admin" ? "Administrateur" : "Espace MSS") + "</span>" +
+      box.innerHTML = '<span class="compte-nom">👤 ' + esc({ admin: "Administrateur", mss: "Compte MSS", partenaire: "Compte partenaire" }[s.role] || s.role) + "</span>" +
         (s.role === "admin" ? ' · <a href="#/admin">⚙️ Administration</a>' : "") + ' · <a href="#" id="lnkDeconnexion">Déconnexion</a>';
-      $("lnkDeconnexion").onclick = function (e) { e.preventDefault(); ecrireSession(null); try { sessionStorage.removeItem(CLE_JETON); } catch (x) {} majBarre(); majFormulaires(); if (location.hash === "#/admin") location.hash = "#/accueil"; };
+      $("lnkDeconnexion").onclick = function (e) { e.preventDefault(); ecrireSession(null); try { sessionStorage.removeItem(CLE_JETON); } catch (x) {} if (location.hash === "#/admin") location.hash = "#/accueil"; appliquerRole(); majBarre(); majFormulaires(); verrouiller(); };
     }
   }
-  function ouvrirConnexion(apres) {
+  function ouvrirConnexion(apres, obligatoire) {
     var m = $("loginModal"); m.hidden = false; $("loginMsg").textContent = ""; $("loginId").value = ""; $("loginMdp").value = ""; $("loginId").focus();
-    $("loginAnnuler").onclick = function () { m.hidden = true; };
+    m.classList.toggle("obligatoire", !!obligatoire); $("loginAnnuler").hidden = !!obligatoire;
+    $("loginAnnuler").onclick = function () { if (!document.body.classList.contains("verrou")) m.hidden = true; };
     $("loginForm").onsubmit = function (e) {
       e.preventDefault(); $("loginMsg").textContent = "Vérification…";
       verifier($("loginId").value, $("loginMdp").value).then(function (c) {
         if (!c) { $("loginMsg").textContent = "Identifiant ou mot de passe incorrect."; return; }
-        ecrireSession({ role: c.role, id: c.id }); m.hidden = true; majBarre(); majFormulaires();
-        if (apres) apres(); else if (c.role === "admin") location.hash = "#/admin";
+        ecrireSession({ role: c.role, id: c.id }, $("loginGarder") && $("loginGarder").checked); m.hidden = true;
+        document.body.classList.remove("verrou"); appliquerRole(); majBarre(); majFormulaires();
+        if (apres) apres();
       }).catch(function (err) { $("loginMsg").textContent = err && err.message === "comptes" ? "La liste des comptes n'est pas encore disponible (site en cours de publication ?). Réessayez dans une minute." : "Connexion impossible dans ce navigateur."; });
     };
   }
@@ -295,8 +306,8 @@
       return;
     }
     v.innerHTML =
-      '<div class="adm-onglets" role="tablist"><button type="button" class="adm-onglet actif" data-onglet="admSauv" role="tab">💾 Sauvegardes et comptes</button><button type="button" class="adm-onglet" data-onglet="admStats" role="tab">📊 Statistiques</button><a class="adm-onglet" href="mode-emploi.html" target="_blank">📘 Mode d\'emploi</a></div>' +
-      '<div id="admStats" class="adm-panneau" hidden></div><div id="admSauv" class="adm-panneau">' +
+      '<div class="adm-onglets" role="tablist"><button type="button" class="adm-onglet actif" data-onglet="admSauv" role="tab">💾 Sauvegardes et comptes</button><button type="button" class="adm-onglet" data-onglet="admValid" role="tab">✅ Validations</button><button type="button" class="adm-onglet" data-onglet="admStats" role="tab">📊 Statistiques</button><a class="adm-onglet" href="mode-emploi.html" target="_blank">📘 Mode d\'emploi</a></div>' +
+      '<div id="admStats" class="adm-panneau" hidden></div><div id="admValid" class="adm-panneau" hidden></div><div id="admSauv" class="adm-panneau">' +
       '<div class="adm-carte"><h2>🔑 Accès GitHub</h2>' +
       '<p>Le site est stocké sur GitHub, dépôt <b>' + esc(reglages.depot || "non configuré") + '</b>. Télécharger une sauvegarde ne demande rien. Pour <b>créer un point de sauvegarde, restaurer ou changer un mot de passe</b>, collez un jeton GitHub personnel (droit « Contents : Read and write » sur ce dépôt). Il reste dans ce navigateur jusqu\'à la déconnexion ou la fermeture de l\'onglet.</p>' +
       '<div class="adm-ligne-form"><input type="password" id="admJeton" placeholder="Jeton GitHub (github_pat_…)" autocomplete="off"><button id="admJetonOk" class="btn-primaire">Enregistrer</button><button id="admJetonSuppr" class="btn-ghost">Effacer</button></div>' +
@@ -324,6 +335,7 @@
         v.querySelectorAll(".adm-onglet[data-onglet]").forEach(function (x) { x.classList.toggle("actif", x === b); });
         v.querySelectorAll(".adm-panneau").forEach(function (p) { p.hidden = p.id !== b.getAttribute("data-onglet"); });
         if (b.getAttribute("data-onglet") === "admStats") afficherStats();
+        if (b.getAttribute("data-onglet") === "admValid") afficherValidations();
       };
     });
     oeilMotsDePasse(v);
@@ -617,13 +629,120 @@
     a.download = "statistiques-kit-mss-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
   }
 
+  /* ---------- validation des fiches (administrateur) ---------- */
+  var enAttente = {};   /* id → { action: "valider" | "retirer", nom, emp } */
+  function trouverFiche(id) { var S = window.KitDonnees.S, b = null; (S.toutesRubriques || S.rubriques).forEach(function (r) { r.blocs.forEach(function (x) { if (x.id === id) b = x; }); }); return b; }
+  function aujourdhui() { return new Date().toISOString().slice(0, 10); }
+  function basculer(id, forcerValider) {
+    var D = window.KitDonnees, b = trouverFiche(id); if (!b) return;
+    var valide = D.statut(b) === "valide";
+    if (forcerValider && valide) return;
+    if (valide) { delete D.S.valid[id]; enAttente[id] = { action: "retirer", nom: b.nom }; }
+    else { D.S.valid[id] = { id: id, origine: "admin", date: aujourdhui(), emp: b.emp, nom: b.nom }; enAttente[id] = { action: "valider", nom: b.nom, emp: b.emp }; }
+  }
+  function clicValidation(e) {
+    var bt = e.target.closest && e.target.closest(".btn-valider, .btn-valider-tout"); if (!bt || role() !== "admin") return;
+    e.preventDefault();
+    if (bt.classList.contains("btn-valider")) basculer(bt.getAttribute("data-id"));
+    else document.querySelectorAll("#rcards .card[data-id]").forEach(function (c) { if (c.offsetParent !== null && !c.hidden) basculer(c.getAttribute("data-id"), true); });
+    var y = window.scrollY; window.KitDonnees.rafraichir(); window.scrollTo(0, y); majBarreValidation();
+  }
+  function majBarreValidation() {
+    var n = Object.keys(enAttente).length, bar = $("validBar");
+    if (!bar) { bar = document.createElement("div"); bar.id = "validBar"; bar.className = "valid-bar"; document.body.appendChild(bar); }
+    if (!n) { bar.hidden = true; return; }
+    bar.hidden = false;
+    bar.innerHTML = "<span><b>" + n + "</b> changement" + (n > 1 ? "s" : "") + " de validation non enregistré" + (n > 1 ? "s" : "") + '</span><button type="button" class="btn-primaire" id="validSave">💾 Enregistrer sur GitHub</button><button type="button" class="btn-ghost" id="validCancel">Annuler</button><span class="valid-msg" id="validMsg"></span>';
+    $("validSave").onclick = enregistrerValidations;
+    $("validCancel").onclick = function () {
+      enAttente = {};
+      fetch("validations.txt", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) { window.KitDonnees.S.valid = window.KitDonnees.lireValidations(t); window.KitDonnees.rafraichir(); majBarreValidation(); });
+    };
+  }
+  function texteValidations(v) {
+    var tete = ["# =====================================================================",
+      "#  TABLE DES INFORMATIONS VALIDÉES — Kit collectif MSS BZH",
+      "#  Une ligne par fiche validée : rubrique/fiche | origine | date | empreinte | nom",
+      "#  origine : « développeur » (informations transmises par le collectif) ou « admin »",
+      "#  (validées dans l'interface d'administration). Les fiches listées ici ne doivent",
+      "#  PAS être modifiées lors d'une mise à jour automatique : signaler les écarts.",
+      "#  L'empreinte permet au site de repérer une fiche modifiée après sa validation.",
+      "# =====================================================================", ""];
+    return tete.concat(Object.keys(v).sort().map(function (k) { var x = v[k]; return [x.id, x.origine || "admin", x.date || "", x.emp || "", (x.nom || "").replace(/\|/g, "/")].join(" | "); })).join("\n") + "\n";
+  }
+  function enregistrerValidations() {
+    var msg = $("validMsg");
+    if (!jeton()) { msg.innerHTML = 'Un jeton GitHub est nécessaire : <a href="#/admin">Administration › Accès GitHub</a>.'; return; }
+    $("validSave").disabled = true; msg.textContent = "Enregistrement…";
+    var depart = gh("/contents/validations.txt").catch(function (e) { if (e.status === 404) return null; throw e; });
+    depart.then(function (f) {
+      var actuel = f ? window.KitDonnees.lireValidations(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g, "")), function (c) { return c.charCodeAt(0); }))) : {};
+      Object.keys(enAttente).forEach(function (id) {
+        var a = enAttente[id];
+        if (a.action === "retirer") delete actuel[id];
+        else actuel[id] = { id: id, origine: "admin", date: aujourdhui(), emp: a.emp, nom: a.nom };
+      });
+      var n = Object.keys(enAttente).length;
+      return gh("/contents/validations.txt", { method: "PUT", body: { message: "Validation de " + n + " fiche" + (n > 1 ? "s" : "") + " (Administration du kit)", content: b64(new TextEncoder().encode(texteValidations(actuel))), sha: f ? f.sha : undefined } })
+        .then(function () { window.KitDonnees.S.valid = actuel; enAttente = {}; majBarreValidation(); window.KitDonnees.rafraichir(); });
+    }).catch(function (e) { msg.textContent = "❌ " + e.message; var b = $("validSave"); if (b) b.disabled = false; });
+  }
+  function afficherValidations() {
+    var p = $("admValid"), D = window.KitDonnees; if (!p || !D) return;
+    var rubs = D.S.toutesRubriques || D.S.rubriques, lignes = [], resume = [];
+    rubs.forEach(function (r) {
+      var c = { valide: 0, "a-confirmer": 0, modifie: 0 };
+      r.blocs.forEach(function (b) { if (b.erreur) return; var st = D.statut(b); c[st]++; var v = D.S.valid[b.id]; lignes.push({ r: r.titre, b: b, st: st, v: v }); });
+      if (r.blocs.length) resume.push("<tr><td><b>" + esc(r.titre) + '</b></td><td class="num">' + c.valide + '</td><td class="num">' + c["a-confirmer"] + '</td><td class="num">' + c.modifie + '</td><td><span class="adm-barre"><span style="width:' + Math.round(100 * c.valide / r.blocs.length) + '%"></span></span></td></tr>');
+    });
+    var tot = lignes.length, val = lignes.filter(function (l) { return l.st === "valide"; }).length;
+    p.innerHTML = '<div class="adm-carte"><h2>✅ Validation des fiches</h2><p>Toutes les fiches sont affichées grisées « à confirmer » tant qu\'elles ne sont pas validées. Pour valider, ouvrez une rubrique : chaque fiche a un bouton « ✅ Valider », et « Valider toutes les fiches affichées » valide d\'un coup celles qui restent visibles après filtrage. Enregistrez ensuite avec la barre en bas de l\'écran (jeton GitHub nécessaire).</p>' +
+      '<p>La table des informations validées est le fichier <code>validations.txt</code> : il liste les informations transmises par le collectif (origine « développeur ») et celles validées ici (origine « admin »). Une mise à jour ne doit jamais les modifier ; une fiche validée puis modifiée repasse en « à reconfirmer ».</p>' +
+      '<div class="adm-kpis">' + kpi("Fiches validées", val + " / " + tot) + kpi("À confirmer", lignes.filter(function (l) { return l.st === "a-confirmer"; }).length) + kpi("Modifiées depuis validation", lignes.filter(function (l) { return l.st === "modifie"; }).length) + "</div>" +
+      '<table class="adm-table"><tr><th>Rubrique</th><th class="num">Validées</th><th class="num">À confirmer</th><th class="num">Modifiées</th><th>Avancement</th></tr>' + resume.join("") + "</table></div>" +
+      '<div class="adm-carte"><h3>Table des informations validées</h3><div class="adm-ligne-form"><select id="admValFiltre"><option value="valide">Validées</option><option value="a-confirmer">À confirmer</option><option value="modifie">Modifiées depuis validation</option><option value="">Toutes</option></select><input type="text" id="admValQ" placeholder="Filtrer par nom ou rubrique"><button type="button" class="btn-ghost" id="admValCsv">⬇️ Export CSV</button></div><div id="admValTable"></div></div>';
+    var dessiner = function () {
+      var f = $("admValFiltre").value, q = $("admValQ").value.toLowerCase();
+      var l = lignes.filter(function (x) { return (!f || x.st === f) && (!q || (x.b.nom + " " + x.r).toLowerCase().indexOf(q) >= 0); });
+      $("admValTable").innerHTML = '<table class="adm-table"><tr><th>Fiche</th><th>Rubrique</th><th>Origine</th><th>Date</th><th>État</th></tr>' +
+        l.slice(0, 400).map(function (x) { return "<tr><td>" + esc(x.b.nom) + "</td><td>" + esc(x.r) + "</td><td>" + esc(x.v ? x.v.origine : "—") + "</td><td>" + esc(x.v ? x.v.date : "—") + "</td><td>" + { valide: "✅ validée", "a-confirmer": "⏳ à confirmer", modifie: "⚠️ modifiée" }[x.st] + "</td></tr>"; }).join("") +
+        "</table>" + (l.length > 400 ? '<p class="adm-vide">' + (l.length - 400) + " lignes de plus : affinez le filtre ou exportez en CSV.</p>" : "") + (!l.length ? '<p class="adm-vide">Aucune fiche.</p>' : "");
+      $("admValCsv").onclick = function () {
+        var csv = "\ufeff" + [["Fiche", "Rubrique", "Identifiant", "Origine", "Date", "État"]].concat(l.map(function (x) { return [x.b.nom, x.r, x.b.id, x.v ? x.v.origine : "", x.v ? x.v.date : "", x.st]; })).map(function (r) { return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(";"); }).join("\r\n");
+        var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = "validations-kit-mss-" + aujourdhui() + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+      };
+    };
+    $("admValFiltre").onchange = dessiner; $("admValQ").oninput = dessiner; dessiner();
+  }
+
+  /* ---------- application installable (PWA) ---------- */
+  var invite = null;
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); invite = e; majInstaller(); });
+  window.addEventListener("appinstalled", function () { invite = null; majInstaller(); });
+  function estInstallee() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  function estIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function majInstaller() {
+    var a = $("lnkInstaller"); if (!a) return;
+    a.hidden = estInstallee() || !(invite || estIOS());
+    a.onclick = function (e) {
+      e.preventDefault();
+      if (invite) { invite.prompt(); invite.userChoice.then(function () { invite = null; majInstaller(); }); return; }
+      alert("Pour installer le kit sur votre iPhone ou iPad :\n1. ouvrez ce site dans Safari ;\n2. touchez le bouton Partager (carré avec une flèche) ;\n3. choisissez « Sur l'écran d'accueil ».");
+    };
+  }
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  }
+
   /* ---------- branchement avec kit.js ---------- */
   window.KitAdmin = {
     init: function (R) {
       reglages.depot = String(R.depot || "").trim().replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
       if (!reglages.depot) { var m = /^([^.]+)\.github\.io$/.exec(location.hostname), seg = location.pathname.split("/").filter(Boolean)[0]; if (m && seg) reglages.depot = m[1] + "/" + seg; }
       reglages.goat = String(R.goat || "").trim().replace(/^https?:\/\//, "").replace(/\.goatcounter\.com.*$/, "");
-      majBarre(); compterVisites(); derniereMaj(); oeilMotsDePasse(document);
+      oeilMotsDePasse(document); majBarre(); compterVisites(); derniereMaj(); majInstaller();
+      if (lireSession()) appliquerRole(); else verrouiller();
+      document.addEventListener("click", clicValidation);
     },
     afficher: afficher,
     initForm: initForm,

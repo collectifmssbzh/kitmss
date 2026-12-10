@@ -9,7 +9,8 @@
 # =====================================================================
 
 Titre : Identification structures Sport Santé
-Introduction : Comment identifier une structure, un club ou une activité sport-santé, et bien distinguer le Sport-Santé de l'Activité Physique Adaptée (APA). Les structures listées ci-dessous proviennent de l'annuaire Bretagne Sport Santé (relevé du 17/11/2026) : une structure est classée APA seulement si l'encadrement est assuré par un enseignant en APA ; les autres sont classées Sport Santé.
+Introduction : Comment identifier une structure, un club ou une activité sport-santé, et bien distinguer le Sport-Santé de l'Activité Physique Adaptée (APA). Une structure est classée APA seulement si l'encadrement est assuré par un enseignant en APA ; les autres sont classées Sport Santé.
+Source : annuaire Bretagne Sport Santé – Trouver une activité | https://bretagne-sport-sante.fr/trouver-une-activite/ | 493 activités regroupées en 267 structures, relevé du 17/11/2026
 Filtres : Type d'offre
 Titre des blocs : Structures et offres identifiées
 

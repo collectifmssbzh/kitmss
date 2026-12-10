@@ -1,0 +1,73 @@
+# =====================================================================
+#  TABLE DES INFORMATIONS VALIDÉES — Kit collectif MSS BZH
+#  Une ligne par fiche validée : rubrique/fiche | origine | date | empreinte | nom
+#  origine : « développeur » (informations transmises par le collectif) ou « admin »
+#  (validées dans l'interface d'administration). Les fiches listées ici ne doivent
+#  PAS être modifiées lors d'une mise à jour automatique : signaler les écarts.
+#  L'empreinte permet au site de repérer une fiche modifiée après sa validation.
+# =====================================================================
+
+Contacts/Collectif MSS Bretagne | développeur | 2026-12-10 | 32e0eefe | Collectif des Maisons Sport-Santé de Bretagne
+Contacts/Referent collectif 22 | développeur | 2026-12-10 | ef4698e4 | Référent du collectif MSS – Côtes-d'Armor
+Contacts/Referent collectif 29 | développeur | 2026-12-10 | d9dde1d8 | Référent du collectif MSS – Finistère
+Contacts/Referent collectif 35 | développeur | 2026-12-10 | 743f165b | Référent du collectif MSS – Ille-et-Vilaine
+Contacts/Referent collectif 56 | développeur | 2026-12-10 | a3b65513 | Référent du collectif MSS – Morbihan
+Liste MSS collectif/MSS Augus'Ti Sport Sante | développeur | 2026-12-10 | a609e5a5 | MSS Augus'Ti Sport Santé
+Liste MSS collectif/MSS Breizh Activ Bain - OCAS | développeur | 2026-12-10 | 62c26a83 | MSS Breizh Activ Bain / OCAS
+Liste MSS collectif/MSS Centre Morbihan | développeur | 2026-12-10 | e1bb01db | MSS Centre Morbihan
+Liste MSS collectif/MSS Fougeres | développeur | 2026-12-10 | aff1faa7 | MSS Fougères
+Liste MSS collectif/MSS Ker Sport Sante | développeur | 2026-12-10 | 742a089c | MSS Ker Sport Santé
+Liste MSS collectif/MSS Marches de Bretagne - CPTS | développeur | 2026-12-10 | 7c51a267 | MSS Marches de Bretagne / CPTS
+Liste MSS collectif/MSS Ouessant - Sport Sante Ouessant | développeur | 2026-12-10 | 19871986 | MSS Ouessant / Sport Santé Ouessant
+Liste MSS collectif/MSS Patis F'orm | développeur | 2026-12-10 | 52cfcb05 | MSS Patis F'orm
+Liste MSS collectif/MSS Pays de Brest - UFOLEP 29 | développeur | 2026-12-10 | 7f640164 | MSS Pays de Brest / UFOLEP 29
+Liste MSS collectif/MSS Pays de Guer | développeur | 2026-12-10 | cef8b821 | MSS Pays de Guer
+Liste MSS collectif/MSS Poher Menez Are | développeur | 2026-12-10 | 065ab848 | MSS Poher Menez Are
+Liste MSS collectif/MSS Roche aux Fees Communaute | développeur | 2026-12-10 | dfd88481 | MSS Roche aux Fées Communauté
+Liste MSS collectif/MSS Saint-Helier | développeur | 2026-12-10 | 56f76dcb | MSS Saint-Hélier
+Liste MSS collectif/MSS UBOuge de Brest | développeur | 2026-12-10 | 70f000a0 | MSS UBOuge de Brest
+Liste MSS collectif/MSS UFOLEP 56 | développeur | 2026-12-10 | 2ac10009 | MSS UFOLEP 56
+Liste MSS collectif/MSS Vannes Agglomeration | développeur | 2026-12-10 | bd939787 | MSS Vannes Agglomération
+Liste MSS collectif/MSS Vitre Communaute | développeur | 2026-12-10 | e7552050 | MSS Vitré Communauté
+Liste MSS collectif/MSS d'Armor - MBSS | développeur | 2026-12-10 | 51359dea | MSS d'Armor / MBSS
+Liste MSS collectif/MSS de Cornouaille - CHIC | développeur | 2026-12-10 | 292966a2 | MSS de Cornouaille / CHIC
+Liste MSS collectif/MSS de Dinan - UFOLEP 22 | développeur | 2026-12-10 | e35d5f16 | MSS de Dinan / UFOLEP 22
+Liste MSS collectif/MSS de Guingamp | développeur | 2026-12-10 | 03a01f10 | MSS de Guingamp
+Liste MSS collectif/MSS de Lorient | développeur | 2026-12-10 | 04f4d740 | MSS de Lorient
+Liste MSS collectif/MSS de Redon - Commune | développeur | 2026-12-10 | f6d1980b | MSS de Redon / Commune
+Liste MSS collectif/MSS de Rennes - CHU | développeur | 2026-12-10 | cf52e2b1 | MSS de Rennes / CHU
+Liste MSS collectif/MSS de Rennes - UFOLEP 35 | développeur | 2026-12-10 | 564409ea | MSS de Rennes / UFOLEP 35
+Liste MSS collectif/MSS de St Jouan - Octopus Sport | développeur | 2026-12-10 | 503733d5 | MSS de St Jouan / Octopus Sport
+Liste MSS collectif/MSS de St Malo - Sports Mer Sante | développeur | 2026-12-10 | 3f1f2cfd | MSS de St Malo / Sports Mer Santé
+Liste MSS collectif/MSS de l'Arguenon - MSP | développeur | 2026-12-10 | f05ecee7 | MSS de l'Arguenon / MSP
+Liste MSS collectif/MSS des Pays de Morlaix - CH | développeur | 2026-12-10 | fce7cca3 | MSS des Pays de Morlaix / CH
+Liste MSS collectif/MSS du Centre Bretagne Loudeac-Pontivy (Loudeac) | développeur | 2026-12-10 | 1618384f | MSS du Centre Bretagne Loudéac-Pontivy (Loudéac)
+Liste MSS collectif/MSS du Centre Bretagne Loudeac-Pontivy (Pontivy) | développeur | 2026-12-10 | d615391b | MSS du Centre Bretagne Loudéac-Pontivy (Pontivy)
+Liste MSS collectif/MSS du Kreiz Breizh - CPTS | développeur | 2026-12-10 | 09b77dbd | MSS du Kreiz Breizh / CPTS
+Liste MSS collectif/MSS du Pays de Broceliande | développeur | 2026-12-10 | 6832a754 | MSS du Pays de Brocéliande
+Liste MSS collectif/MSS du Pays de Du Guesclin - OISCL | développeur | 2026-12-10 | e39a850c | MSS du Pays de Du Guesclin / OISCL
+Liste MSS collectif/MSS du Pays de Romille | développeur | 2026-12-10 | 7a496640 | MSS du Pays de Romillé
+Liste MSS collectif/MSS du Poudouvre - Dinard Sport Sante | développeur | 2026-12-10 | 83ebf5cd | MSS du Poudouvre / Dinard Sport Santé
+Liste MSS collectif/MSS en Broceliande | développeur | 2026-12-10 | ca7fada4 | MSS en Brocéliande
+Liste MSS collectif/Maison Sport-Sante Questembert | développeur | 2026-12-10 | 1415e935 | Maison Sport-Santé Questembert
+Outils/Bulletin de veille scientifique du PRN2S | développeur | 2026-12-10 | 3decc5d4 | Bulletin de veille scientifique du Pôle ressources national sport-santé
+Outils/PRN2S - Affiche missions des MSS | développeur | 2026-12-10 | 1270c267 | Affiche « Missions des MSS »
+Outils/PRN2S - Banque d images sport-sante | développeur | 2026-12-10 | 48b0650a | Banque d'images sport-santé
+Outils/PRN2S - Charte d utilisation et valise du logo MSS | développeur | 2026-12-10 | 81262aba | Charte d'utilisation et valise du logo MSS
+Outils/PRN2S - Infographie du parcours sport-sante | développeur | 2026-12-10 | 82e93cd8 | Infographie du parcours sport-santé
+Outils/PRN2S - Nappe MSS | développeur | 2026-12-10 | 0345fbcf | Nappe MSS
+Outils/PRN2S - Oriflamme MSS | développeur | 2026-12-10 | c8e708bf | Oriflamme MSS (70 × 200 cm)
+Outils/PRN2S - Promotion du sport-sante tout public | développeur | 2026-12-10 | 9837cb1d | Promotion du sport-santé tout public
+Outils/PRN2S - Roll-up MSS | développeur | 2026-12-10 | 63b930ed | Roll-up MSS (85 × 200 cm)
+Outils/PRN2S - Strategie de communication du programme MSS | développeur | 2026-12-10 | c1a9659c | Stratégie de communication du programme des MSS
+Outils/PRN2S - Support 4 pages - 1 page a personnaliser | développeur | 2026-12-10 | 927c7582 | Support de présentation 4 pages (1 page à personnaliser)
+Outils/PRN2S - Support 4 pages - 2 pages a personnaliser | développeur | 2026-12-10 | 90f5cd67 | Support de présentation 4 pages (2 pages à personnaliser)
+Outils/PRN2S - Test d application de la charte logo MSS | développeur | 2026-12-10 | 37595d08 | Test d'application de la charte du logo MSS
+Outils/PRN2S - Videos de promotion des MSS | développeur | 2026-12-10 | d78e10a2 | Vidéos de promotion des Maisons Sport-Santé
+Outils/PRN2S - Visuels reseaux sociaux MSS | développeur | 2026-12-10 | 7902070c | Visuels pour les réseaux sociaux (LinkedIn, Facebook)
+Outils/Questionnaire mondial sur la pratique d activites physiques GPAQ | développeur | 2026-12-10 | ab892648 | Questionnaire mondial sur la pratique d'activités physiques (GPAQ)
+Outils/Video Mon parcours au sein d'une MSS en Bretagne | développeur | 2026-12-10 | e93c070e | Vidéo « Mon parcours au sein d'une Maison Sport-Santé en Bretagne »
+Outils/Video d inspiration et si le mouvement devenait la norme | développeur | 2026-12-10 | 8af5bc19 | Vidéo d'inspiration : et si le mouvement devenait la norme ?
+Outils/Videos de pauses actives au travail | développeur | 2026-12-10 | ea91b775 | Vidéos de pauses actives au travail
+Outils/Webinaire Activite Physique et Oncologie | développeur | 2026-12-10 | b77f6140 | Webinaire « Activité physique & oncologie »
+Outils/Webinaire Activite Physique et Sante Mentale | développeur | 2026-12-10 | c442c29f | Webinaire « Activité physique & santé mentale »

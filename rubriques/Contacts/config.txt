@@ -9,6 +9,8 @@
 # =====================================================================
 
 Introduction : Le collectif des Maisons Sport-Santé de Bretagne et ses référents dans chaque département. Les coordonnées des institutions (ARS, DRAJES, SDJES) sont dans la rubrique « Partenaires ».
+# Accès partenaire : non = rubrique masquée pour le compte « partenaire »
+Accès partenaire : non
 Filtres : Type de contact
 
 [Blocs]

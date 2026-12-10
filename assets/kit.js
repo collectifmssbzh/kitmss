@@ -65,10 +65,17 @@
   };
 
   /* ---------- chargement ---------- */
+  /* empreinte d'une fiche (FNV-1a 32 bits sur le texte sans commentaires) : sert à savoir si une fiche validée a changé */
+  function empreinte(texte) {
+    var t = String(texte || "").replace(/\r/g, "").split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; }).join("\n");
+    var o = new TextEncoder().encode(t), h = 0x811c9dc5;
+    for (var i = 0; i < o.length; i++) { h ^= o[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
   function chargerBloc(rub, nom) {
-    var base = "rubriques/" + rub.dossier + "/" + nom + "/";
-    return lireTexte(base + "config.txt").then(parseConfig, function () { return null; }).then(function (cfg) {
-      var b = { autres: [], dossier: nom, rubrique: rub.titre, base: base, erreur: !cfg };
+    var base = "rubriques/" + rub.dossier + "/" + nom + "/", brut = "";
+    return lireTexte(base + "config.txt").then(function (t) { brut = t; return parseConfig(t); }, function () { return null; }).then(function (cfg) {
+      var b = { autres: [], dossier: nom, rubrique: rub.titre, base: base, erreur: !cfg, id: rub.dossier + "/" + nom, emp: empreinte(brut) };
       (cfg ? cfg.paires : []).forEach(function (p) { var k = ALIAS[cle(p[0])]; if (k) b[k] = p[1]; else if (p[1]) b.autres.push(p); });
       b.nom = b.nom || nom;
       b.logos = b.logo ? (/^aucun$/i.test(b.logo) ? [] : [lien(base, b.logo)]) : LOGOS.map(function (f) { return lien(base, f); });
@@ -100,6 +107,48 @@
       return Promise.all((cfg.listes.blocs || []).map(function (b) { return chargerBloc(rub, b); }));
     }).then(function (blocs) { rub.blocs = blocs; return rub; });
   }
+  /* ---------- table des informations validées (validations.txt) ----------
+     Ligne : rubrique/fiche | origine | date | empreinte | nom                 */
+  S.valid = {};
+  function lireValidations(t) {
+    var v = {};
+    String(t || "").split(/\r?\n/).forEach(function (l) {
+      if (!l.trim() || l.trim().charAt(0) === "#") return;
+      var p = l.split("|").map(function (x) { return x.trim(); });
+      if (p.length >= 4 && p[0]) v[p[0]] = { id: p[0], origine: p[1], date: p[2], emp: p[3], nom: p[4] || "" };
+    });
+    return v;
+  }
+  function chargerValidations() { return lireTexte("validations.txt").then(function (t) { S.valid = lireValidations(t); }, function () { S.valid = {}; }); }
+  function statutFiche(b) {
+    var v = S.valid[b.id];
+    if (!v) return "a-confirmer";
+    return v.emp === b.emp ? "valide" : "modifie";
+  }
+  window.KitDonnees = { S: S, statut: statutFiche, lireValidations: lireValidations, rafraichir: function () { construireMenu(); route(); } };
+
+  /* ---------- droits selon le compte (« Accès partenaire : non » dans le config.txt d'une rubrique) ---------- */
+  var ORIGINE = null;
+  window.KitRole = function (role) {
+    if (!S.rubriques) return;
+    if (!ORIGINE) ORIGINE = S.rubriques.map(function (r) { return { r: r, docs: r.documents, cats: r.categories }; });
+    S.toutesRubriques = ORIGINE.map(function (o) { return o.r; });
+    var partenaire = role === "partenaire";
+    S.rubriques = ORIGINE.filter(function (o) {
+      o.r.documents = partenaire ? [] : o.docs; o.r.categories = partenaire ? [] : o.cats;
+      return !(partenaire && /^non/i.test(String(o.r.cfg && o.r.cfg.val("Accès partenaire") || "").trim()));
+    }).map(function (o) { return o.r; });
+    S.blocs = [];
+    S.rubriques.forEach(function (r) { S.blocs = S.blocs.concat(r.blocs.filter(function (b) { return !b.erreur; })); });
+    document.body.classList.toggle("role-partenaire", partenaire);
+    document.body.classList.toggle("role-admin", role === "admin");
+    var bl = $("btnLivretAccueil"); if (bl) bl.hidden = partenaire;
+    if ($("nav").innerHTML) {
+      var f = $("fRub"); if (f) { f.innerHTML = '<option value="">Toutes</option>'; remplir(f, S.rubriques.filter(function (r) { return r.blocs.length; }).map(function (r) { return r.titre; })); }
+      construireMenu(); route();
+    }
+  };
+
   function charger() {
     return lireTexte("menu.txt").then(parseConfig).then(function (cfg) {
       S.reglages = {
@@ -111,7 +160,7 @@
       };
       S.infos = [];
       Object.keys(cfg.listes).forEach(function (k) { if (/^derni/.test(k)) S.infos = cfg.listes[k]; });
-      return Promise.all((cfg.listes.menu || []).map(chargerRubrique));
+      return Promise.all([Promise.all((cfg.listes.menu || []).map(chargerRubrique)), chargerValidations()]).then(function (x) { return x[0]; });
     }).then(function (rubs) {
       S.rubriques = rubs;
       S.blocs = [];
@@ -164,7 +213,10 @@
     if (b.site) l.push('🌐 <a href="' + esc(/^https?:/i.test(b.site) ? b.site : "https://" + b.site) + '" target="_blank" rel="noopener">' + esc(String(b.site).replace(/^https?:\/\//, "")) + "</a>");
     if (b.document) l.push('📄 <a href="' + esc(lien(b.base, b.document)) + '" target="_blank">' + esc(b.document.split("/").pop()) + "</a>");
     var x = b.autres.filter(function (a) { return cle(a[0]) !== "carte" && cle(a[0]) !== "livret" && !champsBadges.some(function (c) { return cle(c) === cle(a[0]); }); }).map(function (a) { return "<b>" + esc(a[0]) + "</b> : " + liens(esc(a[1])).replace(/\n/g, "<br>"); });
-    return '<article class="card"><div class="card-head">' + logoHtml(b) + "<div><h3>" + surligner(b.nom, q) + '</h3><div class="badges">' +
+    var stF = statutFiche(b), admin = document.body.classList.contains("role-admin");
+    var etat = stF === "valide" ? "" : '<span class="badge etat-fiche">' + (stF === "modifie" ? "⚠️ modifiée — à reconfirmer" : "à confirmer") + "</span>";
+    var bouton = admin ? '<button type="button" class="btn-valider" data-id="' + esc(b.id) + '" data-etat="' + stF + '">' + (stF === "valide" ? "✅ Validée · retirer" : "✅ Valider") + "</button>" : "";
+    return '<article class="card' + (stF === "valide" ? "" : " a-confirmer") + '" data-id="' + esc(b.id) + '">' + bouton + '<div class="card-head">' + logoHtml(b) + "<div><h3>" + surligner(b.nom, q) + '</h3><div class="badges">' + etat +
       (avecRubrique ? '<span class="badge type">' + esc(b.type || b.rubrique) + "</span>" : "") +
       champsBadges.map(function (c) { return valeursChamp(b, c).map(function (v) { return '<span class="badge filtre">' + esc(v) + "</span>"; }).join(""); }).join("") +
       (b.emetteur ? '<span class="badge emetteur">🏛️ ' + esc(b.emetteur) + "</span>" : "") +
@@ -227,7 +279,7 @@
   }
 
   /* ---------- menu & accueil ---------- */
-  var ICONES = [[/livret/i, "📘"], [/identif/i, "🏷️"], [/r[ôo]le|pr[ée]sentation/i, "🧭"], [/habilit|proc[eé]dure/i, "📋"], [/r[eé]f[eé]renc/i, "🏷️"], [/liste|annuaire|collectif|mss/i, "📍"], [/partenaire/i, "🤝"], [/financ/i, "💶"], [/nous contacter/i, "✉️"], [/contact/i, "☎️"], [/formation/i, "🎓"], [/actu/i, "📰"], [/agenda|calendrier|[eé]v[eé]nement/i, "📅"], [/outil/i, "🧰"], [/document|ressource/i, "📂"], [/faq|question/i, "❓"], [/club/i, "🏃"]];
+  var ICONES = [[/livret/i, "📘"], [/identif/i, "🏷️"], [/r[ôo]le|pr[ée]sentation/i, "🧭"], [/habilit|proc[eé]dure/i, "📋"], [/r[eé]f[eé]renc/i, "🏷️"], [/liste|annuaire|collectif|mss/i, "📍"], [/partenaire/i, "🤝"], [/financ/i, "💶"], [/nous contacter/i, "✉️"], [/ducateur/i, "🧑‍🏫"], [/contact/i, "☎️"], [/formation/i, "🎓"], [/actu/i, "📰"], [/agenda|calendrier|[eé]v[eé]nement/i, "📅"], [/outil/i, "🧰"], [/document|ressource/i, "📂"], [/faq|question/i, "❓"], [/club/i, "🏃"]];
   function icone(n) { for (var i = 0; i < ICONES.length; i++) if (ICONES[i][0].test(n)) return ICONES[i][1]; return "📁"; }
   function construireMenu() {
     var h = '<a href="#/accueil" data-route="accueil"><span class="ico">🏠</span>Accueil</a>', t = "";
@@ -249,7 +301,12 @@
 
   /* ---------- vue Rubrique ---------- */
   function afficherRubrique(r) {
-    var h = '<div class="rub-head"><h2>' + esc(r.titre) + "</h2>" + (r.intro ? "<p>" + esc(r.intro).replace(/\n/g, "<br>") + "</p>" : "") + "</div>";
+    /* « Source : texte | lien » dans config.txt s'affiche juste sous le titre */
+    var src = r.cfg ? String(r.cfg.val("Source") || "").trim() : "", srcH = "";
+    if (src) { var sp = src.split("|").map(function (x) { return x.trim(); }); srcH = '<p class="rub-source">📌 Source : ' + (sp[1] ? '<a href="' + esc(sp[1]) + '" target="_blank" rel="noopener">' + esc(sp[0]) + "</a>" : esc(sp[0])) + (sp[2] ? " — " + esc(sp[2]) : "") + "</p>"; }
+    var nbAc = r.blocs.filter(function (b) { return !b.erreur && statutFiche(b) !== "valide"; }).length;
+    var admH = document.body.classList.contains("role-admin") && r.blocs.length ? '<p class="rub-valid">' + (nbAc ? "⏳ " + nbAc + " fiche" + (nbAc > 1 ? "s" : "") + " à confirmer sur " + r.blocs.length + ' · <button type="button" class="btn-valider-tout">✅ Valider toutes les fiches affichées</button>' : "✅ Toutes les fiches de cette rubrique sont validées.") + "</p>" : "";
+    var h = '<div class="rub-head"><h2>' + esc(r.titre) + "</h2>" + srcH + (r.intro ? "<p>" + esc(r.intro).replace(/\n/g, "<br>") + "</p>" : "") + admH + "</div>";
     if (r.erreur) h += '<div class="alerte">⚠️ Fichier <code>config.txt</code> introuvable dans <b>' + esc(r.base) + "</b>. Vérifiez que le dossier porte exactement le nom indiqué dans <code>menu.txt</code>.</div>";
     if (r.carte && /^https?:\/\//i.test(r.carte)) {
       h += '<div class="carte"><iframe src="' + esc(urlCarte(r.carte)) + '" style="height:' + r.hauteurCarte + 'px" loading="lazy" allowfullscreen title="Carte"></iframe>' +
@@ -294,6 +351,10 @@
       box.innerHTML = doc.body.innerHTML;
       preparerContenu(box, r);
       if (window.KitAdmin) window.KitAdmin.initForm(box, r);
+      if (document.body.classList.contains("role-partenaire")) Array.prototype.forEach.call(box.querySelectorAll("a[href]"), function (a) {
+        var hr = a.getAttribute("href") || "";
+        if (!/^(https?:|mailto:|tel:|#)/i.test(hr) && /(^|\/)documents\/|\.(pdf|docx?|pptx?|xlsx?|odt)$/i.test(hr)) a.replaceWith(document.createTextNode(a.textContent));
+      });
       /* une rubrique sans fiche mais avec du contenu n'affiche pas « encore vide » */
       if (box.textContent.trim()) Array.prototype.forEach.call(box.parentNode.querySelectorAll(".empty"), function (x) { if (!x.closest(".cards")) x.remove(); });
       /* la barre de filtres remonte au-dessus de la première carte : elle filtre la carte et la liste */

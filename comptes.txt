@@ -2,9 +2,11 @@
 #  COMPTES DU KIT (protection simple : pas de vraie sécurité sur un site statique)
 #  Une ligne par compte : Rôle | identifiant | sel | itérations | empreinte
 #  Les mots de passe ne sont jamais écrits ici, seulement leur empreinte (PBKDF2-SHA256).
-#  Pour changer un mot de passe : Administration › Comptes (génère la nouvelle ligne).
-#  Rôles : admin (administration + sauvegardes), mss (espace MSS).
+#  Pour changer un mot de passe : Administration › Sauvegardes et comptes › Comptes.
+#  Rôles : admin (tout + administration), mss (tout le kit), partenaire (sans Documents
+#  modèles, Livret d'accueil, Contacts ni documents joints).
 # =====================================================================
 
-admin | collectifmssbzh@gmail.com | ec8134aea0978c08a75192be8af42534 | 150000 | 4d4d9d098f1aa733320cb125407d438be1782ba76c5e5d98f4bba12078596618
-mss | mss | 4af98ac870cbaba72c0731678a64b02b | 150000 | 77d8624b61a11d3276135148765a40474242355fcfbac37851df1a27fc75ae47
+admin | admin | 260176ea202b5d07488697f0336d792e | 150000 | a618534033e0ae15b0ecc3f76af109c4fd93188755a4c1c0d38fb15a1d46ff9e
+mss | mss | 861c97a3e6dc301b98ae76fa7debae8d | 150000 | 19e6b51ea36088bce45d66836388787df3373826a791d58c13fd56648cc4a44e
+partenaire | partenaire | 5e4b3b5dcf3c5d95d08b47e55654ac68 | 150000 | 7e6f80a67a499e6887cce0e52212ad3ddb91dc799fb8f7aa6d1f7e437cf6afa3
