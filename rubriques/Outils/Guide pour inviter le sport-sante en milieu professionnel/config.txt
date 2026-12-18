@@ -4,3 +4,4 @@ Public : Employeurs, MSS
 Émetteur : Azur Sport Santé (boîte à outils)
 Description : Guide pour développer l'activité physique en entreprise.
 Site : https://azursportsante.fr/fr/outils/id-28-guide-d-activation-pour-inviter-le-sport-sante-en-milieu-professionnel
+Ajoutée le : 2026-11-19

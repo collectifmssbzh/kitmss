@@ -4,3 +4,4 @@ Public : Médecins, professionnels de santé
 Émetteur : Azur Sport Santé (boîte à outils)
 Description : Guide de référence de la Haute Autorité de santé sur la prescription d'activité physique chez l'adulte.
 Site : https://azursportsante.fr/fr/outils/id-30-guide-de-la-has-prescription-medicale-d-activite-physique-pour-la-sante-des-adultes
+Ajoutée le : 2026-11-19

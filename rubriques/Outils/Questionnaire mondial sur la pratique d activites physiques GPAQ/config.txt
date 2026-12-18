@@ -6,3 +6,4 @@ Public : Encadrants APA, MSS, professionnels de santé
 Description : Questionnaire de l'OMS qui mesure l'activité physique au travail, dans les déplacements et pendant les loisirs, ainsi que le temps assis. Il permet de situer un bénéficiaire par rapport aux recommandations (150 minutes d'activité modérée par semaine) ; une étude de 2025 sur la cohorte ComPaRe l'a utilisé auprès de patients atteints de maladies chroniques.
 Site : https://onaps.fr/wp-content/uploads/2024/09/GPAQ.pdf
 Guide d'analyse : https://onaps.fr/wp-content/uploads/2024/09/Interpretation-GPAQ.pdf
+Ajoutée le : 2026-11-27

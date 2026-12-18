@@ -4,3 +4,4 @@ Public : Encadrants, patientes
 Émetteur : Azur Sport Santé (boîte à outils)
 Description : Guide sur la pratique d'activité physique en cas d'endométriose.
 Site : https://azursportsante.fr/fr/outils/id-137-guide-activite-physique-endometriose
+Ajoutée le : 2026-11-19

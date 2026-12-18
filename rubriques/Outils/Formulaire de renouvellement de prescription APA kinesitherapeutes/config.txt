@@ -4,3 +4,4 @@ Public : Masseurs-kinésithérapeutes
 Émetteur : Azur Sport Santé (boîte à outils)
 Description : Formulaire pour le renouvellement de la prescription d'activité physique adaptée par les masseurs-kinésithérapeutes.
 Site : https://azursportsante.fr/fr/outils/id-12-formulaire-de-renouvellement-prescription-apa-pour-kinesitherapeutes
+Ajoutée le : 2026-11-19

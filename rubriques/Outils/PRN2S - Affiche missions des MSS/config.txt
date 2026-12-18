@@ -5,3 +5,4 @@ Public : MSS habilitées
 Émetteur : PRN2S – CREPS de Vichy
 Description : Affiche présentant les missions des Maisons Sport-Santé, pour l'affichage, le web ou les présentations.
 Site : https://fichiers.numerique.gouv.fr/explorer/items/files/a0ff78bb-ac8f-46d8-992a-80df2dd2629c
+Ajoutée le : 2026-11-19
