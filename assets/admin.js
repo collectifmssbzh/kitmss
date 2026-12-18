@@ -73,7 +73,8 @@
     else {
       box.innerHTML = '<span class="compte-nom">👤 ' + esc({ admin: "Administrateur", mss: "Compte MSS", partenaire: "Compte partenaire" }[s.role] || s.role) + "</span>" +
         (s.role === "admin" ? ' · <a href="#/admin">⚙️ Administration</a>' : "") + ' · <a href="#" id="lnkDeconnexion">Déconnexion</a>';
-      $("lnkDeconnexion").onclick = function (e) { e.preventDefault(); ecrireSession(null); try { sessionStorage.removeItem(CLE_JETON); } catch (x) {} if (location.hash === "#/admin") location.hash = "#/accueil"; appliquerRole(); majBarre(); majFormulaires(); verrouiller(); };
+      setTimeout(majNotif, 0);
+      $("lnkDeconnexion").onclick = function (e) { e.preventDefault(); ecrireSession(null); toastMontre = false; document.querySelectorAll(".notif-toast").forEach(function (t) { t.remove(); }); try { sessionStorage.removeItem(CLE_JETON); } catch (x) {} if (location.hash === "#/admin") location.hash = "#/accueil"; appliquerRole(); majBarre(); majFormulaires(); verrouiller(); };
     }
   }
   function ouvrirConnexion(apres, obligatoire) {
@@ -226,6 +227,30 @@
     });
   }
 
+  /* lecture d'un fichier texte du dépôt (null s'il n'existe pas) */
+  function lireFichierDepot(chemin) {
+    var h = { "Accept": "application/vnd.github.raw" }; if (jeton()) h.Authorization = "Bearer " + jeton();
+    return fetch("https://api.github.com/repos/" + reglages.depot + "/contents/" + chemin.split("/").map(encodeURIComponent).join("/") + "?t=" + Date.now(), { headers: h, cache: "no-store" })
+      .then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error("Erreur GitHub " + r.status); return r.text(); });
+  }
+  /* enregistre plusieurs fichiers en un seul envoi GitHub ; une valeur null supprime le fichier */
+  function commitFichiers(fichiers, message) {
+    return tete().then(function (h) {
+      return gh("/git/commits/" + h.sha).then(function (c) {
+        var chemins = Object.keys(fichiers);
+        return Promise.all(chemins.map(function (ch) {
+          if (fichiers[ch] === null) return Promise.resolve({ path: ch, mode: "100644", type: "blob", sha: null });
+          return gh("/git/blobs", { method: "POST", body: { content: b64(new TextEncoder().encode(fichiers[ch])), encoding: "base64" } })
+            .then(function (bl) { return { path: ch, mode: "100644", type: "blob", sha: bl.sha }; });
+        })).then(function (entrees) {
+          return gh("/git/trees", { method: "POST", body: { base_tree: c.tree.sha, tree: entrees } });
+        }).then(function (t) {
+          return gh("/git/commits", { method: "POST", body: { message: message, tree: t.sha, parents: [h.sha] } });
+        }).then(function (nc) { return gh("/git/refs/heads/" + h.branche, { method: "PATCH", body: { sha: nc.sha } }); });
+      });
+    });
+  }
+
   /* ---------- zip (écriture sans compression, lecture stockée ou deflate) ---------- */
   var TABLE = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
   function crc32(u) { var c = 0xffffffff; for (var i = 0; i < u.length; i++) c = TABLE[(c ^ u[i]) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
@@ -306,8 +331,8 @@
       return;
     }
     v.innerHTML =
-      '<div class="adm-onglets" role="tablist"><button type="button" class="adm-onglet actif" data-onglet="admSauv" role="tab">💾 Sauvegardes et comptes</button><button type="button" class="adm-onglet" data-onglet="admValid" role="tab">✅ Validations</button><button type="button" class="adm-onglet" data-onglet="admStats" role="tab">📊 Statistiques</button><a class="adm-onglet" href="mode-emploi.html" target="_blank">📘 Mode d\'emploi</a></div>' +
-      '<div id="admStats" class="adm-panneau" hidden></div><div id="admValid" class="adm-panneau" hidden></div><div id="admSauv" class="adm-panneau">' +
+      '<div class="adm-onglets" role="tablist"><button type="button" class="adm-onglet actif" data-onglet="admSauv" role="tab">💾 Sauvegardes et comptes</button><button type="button" class="adm-onglet" data-onglet="admNotif" role="tab">🔔 Notifications</button><button type="button" class="adm-onglet" data-onglet="admValid" role="tab">✅ Validations</button><button type="button" class="adm-onglet" data-onglet="admStats" role="tab">📊 Statistiques</button><a class="adm-onglet" href="mode-emploi.html" target="_blank">📘 Mode d\'emploi</a></div>' +
+      '<div id="admStats" class="adm-panneau" hidden></div><div id="admValid" class="adm-panneau" hidden></div><div id="admNotif" class="adm-panneau" hidden></div><div id="admSauv" class="adm-panneau">' +
       '<div class="adm-carte"><h2>🔑 Accès GitHub</h2>' +
       '<p>Le site est stocké sur GitHub, dépôt <b>' + esc(reglages.depot || "non configuré") + '</b>. Télécharger une sauvegarde ne demande rien. Pour <b>créer un point de sauvegarde, restaurer ou changer un mot de passe</b>, collez un jeton GitHub personnel (droit « Contents : Read and write » sur ce dépôt). Il reste dans ce navigateur jusqu\'à la déconnexion ou la fermeture de l\'onglet.</p>' +
       '<div class="adm-ligne-form"><input type="password" id="admJeton" placeholder="Jeton GitHub (github_pat_…)" autocomplete="off"><button id="admJetonOk" class="btn-primaire">Enregistrer</button><button id="admJetonSuppr" class="btn-ghost">Effacer</button></div>' +
@@ -336,9 +361,12 @@
         v.querySelectorAll(".adm-panneau").forEach(function (p) { p.hidden = p.id !== b.getAttribute("data-onglet"); });
         if (b.getAttribute("data-onglet") === "admStats") afficherStats();
         if (b.getAttribute("data-onglet") === "admValid") afficherValidations();
+        if (b.getAttribute("data-onglet") === "admNotif") afficherNotifications();
       };
     });
     oeilMotsDePasse(v);
+    majNotif();
+    if (/notifications/.test(location.hash) || notifications().length) { var on = v.querySelector('[data-onglet="admNotif"]'); if (on) on.click(); }
 
     var majJeton = function () { $("admJetonEtat").textContent = jeton() ? "✅ Jeton enregistré pour cette session." : "Aucun jeton : seules la consultation et le téléchargement sont possibles."; };
     majJeton();
@@ -674,19 +702,190 @@
     var msg = $("validMsg");
     if (!jeton()) { msg.innerHTML = 'Un jeton GitHub est nécessaire : <a href="#/admin">Administration › Accès GitHub</a>.'; return; }
     $("validSave").disabled = true; msg.textContent = "Enregistrement…";
-    var depart = gh("/contents/validations.txt").catch(function (e) { if (e.status === 404) return null; throw e; });
-    depart.then(function (f) {
-      var actuel = f ? window.KitDonnees.lireValidations(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\n/g, "")), function (c) { return c.charCodeAt(0); }))) : {};
-      Object.keys(enAttente).forEach(function (id) {
-        var a = enAttente[id];
-        if (a.action === "retirer") delete actuel[id];
-        else actuel[id] = { id: id, origine: "admin", date: aujourdhui(), emp: a.emp, nom: a.nom };
+    var n = Object.keys(enAttente).length, modifs = enAttente;
+    majValidations(function (v, snap) {
+      Object.keys(modifs).forEach(function (id) {
+        var a = modifs[id], b = trouverFiche(id);
+        if (a.action === "retirer") { delete v[id]; delete snap[id]; }
+        else { v[id] = { id: id, origine: "admin", date: aujourdhui(), emp: a.emp, nom: a.nom }; if (b) snap[id] = b.brut; }
       });
-      var n = Object.keys(enAttente).length;
-      return gh("/contents/validations.txt", { method: "PUT", body: { message: "Validation de " + n + " fiche" + (n > 1 ? "s" : "") + " (Administration du kit)", content: b64(new TextEncoder().encode(texteValidations(actuel))), sha: f ? f.sha : undefined } })
-        .then(function () { window.KitDonnees.S.valid = actuel; enAttente = {}; majBarreValidation(); window.KitDonnees.rafraichir(); });
-    }).catch(function (e) { msg.textContent = "❌ " + e.message; var b = $("validSave"); if (b) b.disabled = false; });
+    }, {}, "Validation de " + n + " fiche" + (n > 1 ? "s" : "") + " (Administration du kit)")
+      .then(function () { enAttente = {}; majBarreValidation(); window.KitDonnees.rafraichir(); majNotif(); })
+      .catch(function (e) { msg.textContent = "❌ " + e.message; var b = $("validSave"); if (b) b.disabled = false; });
   }
+  /* relit validations.txt et validations-contenu.json sur GitHub, applique « modifier », puis enregistre
+     ces deux fichiers et les éventuels fichiers supplémentaires en un seul envoi */
+  function majValidations(modifier, autres, message) {
+    var D = window.KitDonnees;
+    return Promise.all([lireFichierDepot("validations.txt"), lireFichierDepot("validations-contenu.json")]).then(function (x) {
+      var v = D.lireValidations(x[0] || ""), snap = {};
+      try { snap = JSON.parse(x[1] || "{}") || {}; } catch (e) { snap = {}; }
+      modifier(v, snap);
+      var f = { "validations.txt": texteValidations(v), "validations-contenu.json": JSON.stringify(snap, Object.keys(snap).sort(), 1) };
+      Object.keys(autres || {}).forEach(function (k) { f[k] = autres[k]; });
+      return commitFichiers(f, message).then(function () { D.S.valid = v; D.S.snap = snap; });
+    });
+  }
+
+  /* ---------- notifications : nouvelles informations sur des fiches validées ---------- */
+  function notifications() {
+    var D = window.KitDonnees; if (!D || !D.S.rubriques) return [];
+    var l = [];
+    Object.keys(D.S.props || {}).forEach(function (k) {
+      var p = D.S.props[k], b = trouverFiche(p.id);
+      if (b) l.push({ type: "prop", id: k, b: b, p: p });
+      else if (p.nouvelle || !b) l.push({ type: "nouvelle", id: k, p: p });
+    });
+    (D.S.toutesRubriques || D.S.rubriques).forEach(function (r) { r.blocs.forEach(function (b) { if (!b.erreur && D.statut(b) === "modifie") l.push({ type: "modif", id: b.id, b: b }); }); });
+    return l;
+  }
+  var toastMontre = false;
+  function majNotif() {
+    var n = role() === "admin" ? notifications().length : 0;
+    var a = document.querySelector('#compteBox a[href="#/admin"]');
+    if (a) a.innerHTML = "⚙️ Administration" + (n ? ' <span class="notif-pastille" title="Notifications">🔔 ' + n + "</span>" : "");
+    var o = document.querySelector('.adm-onglet[data-onglet="admNotif"]'); if (o) o.innerHTML = "🔔 Notifications" + (n ? ' <span class="notif-pastille">' + n + "</span>" : "");
+    if (n && !toastMontre) {
+      toastMontre = true;
+      var t = document.createElement("div"); t.className = "notif-toast";
+      t.innerHTML = "<b>🔔 " + n + " notification" + (n > 1 ? "s" : "") + "</b><span>Nouvelles fiches ou nouvelles informations à valider.</span>" +
+        '<a href="#/admin?notifications" class="btn-primaire">Voir</a><button type="button" class="btn-ghost" aria-label="Fermer">✕</button>';
+      t.querySelector("button").onclick = function () { t.remove(); }; t.querySelector("a").onclick = function () { t.remove(); };
+      document.body.appendChild(t);
+    }
+    if (!n) document.querySelectorAll(".notif-toast").forEach(function (t) { t.remove(); });
+  }
+  function valeurChamp(texte, cleCherchee) {
+    var c = norm(cleCherchee), r = "";
+    String(texte || "").split(/\r?\n/).forEach(function (l) { if (l.trim().charAt(0) === "#") return; var i = l.indexOf(":"); if (i > 0 && norm(l.slice(0, i)) === c) r = l.slice(i + 1).trim(); });
+    return r;
+  }
+  function norm(x) { return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, ""); }
+  /* applique les champs proposés au texte de la fiche : remplace la ligne « Clé : … » ou l'ajoute */
+  function appliquerChamps(texte, champs) {
+    var lignes = String(texte || "").replace(/\r/g, "").replace(/\n+$/, "").split("\n");
+    champs.forEach(function (c) {
+      var trouve = false;
+      lignes = lignes.map(function (l) { var i = l.indexOf(":"); if (!trouve && l.trim().charAt(0) !== "#" && i > 0 && norm(l.slice(0, i)) === norm(c[0])) { trouve = true; return c[0] + " : " + c[1]; } return l; });
+      if (!trouve) lignes.push(c[0] + " : " + c[1]);
+    });
+    return lignes.join("\n") + "\n";
+  }
+  function texteProps(props) {
+    var D = window.KitDonnees, h = D.S.propsEntete || ["# =====================================================================",
+      "#  PROPOSITIONS DE MISE À JOUR — Kit collectif MSS BZH",
+      "#  Une fiche validée par l'administrateur n'est jamais modifiée directement :",
+      "#  les nouvelles informations sont écrites ici, l'administrateur les accepte",
+      "#  ou les refuse dans Administration › Notifications.",
+      "#    [rubrique/fiche]",
+      "#    Date : AAAA-MM-JJ",
+      "#    Source : texte | adresse",
+      "#    Clé : nouvelle valeur",
+      "# ====================================================================="].join("\n");
+    return h + "\n\n" + Object.keys(props).sort().map(function (id) {
+      var p = props[id];
+      return ["[" + (p.nouvelle ? "+ " + p.id : p.id) + "]"].concat(p.date ? ["Date : " + p.date] : [], p.source ? ["Source : " + p.source] : [], p.champs.map(function (c) { return c[0] + " : " + c[1]; })).join("\n");
+    }).join("\n\n") + "\n";
+  }
+  function cheminConfig(b) { return b.base + "config.txt"; }
+  /* ajoute un dossier à la fin de la section [Blocs] du config.txt d'une rubrique */
+  function insererBloc(texte, dossier) {
+    var l = String(texte || "").replace(/\r/g, "").split("\n"), i = l.findIndex(function (x) { return /^\s*\[blocs\]\s*$/i.test(x); });
+    if (i < 0) { l.push("", "[Blocs]", dossier); return l.join("\n"); }
+    var j = i + 1; while (j < l.length && !/^\s*\[/.test(l[j])) j++;
+    var k = j; while (k > i + 1 && (!l[k - 1].trim() || l[k - 1].trim().charAt(0) === "#")) k--;
+    if (l.slice(i + 1, j).some(function (x) { return x.trim() === dossier; })) return l.join("\n");
+    l.splice(k, 0, dossier); return l.join("\n");
+  }
+  function nomDossier(t) { return String(t || "fiche").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9 \-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "fiche"; }
+  function sansProp(id) { var p = {}, s = window.KitDonnees.S.props; Object.keys(s).forEach(function (k) { if (k !== id) p[k] = s[k]; }); return p; }
+  function actionNotif(type, id, bouton) {
+    if (!exigerJeton()) return;
+    var D = window.KitDonnees, S = D.S, b = S.props[id] ? trouverFiche(S.props[id].id) : trouverFiche(id);
+    if (!b && type !== "creer" && type !== "refuser") return;
+    var carte = bouton.closest(".notif-carte"), msg = carte.querySelector(".notif-msg");
+    carte.querySelectorAll("button").forEach(function (x) { x.disabled = true; }); msg.textContent = "Enregistrement sur GitHub…";
+    var travail;
+    if (type === "creer") {
+      var pr = S.props[id], parts = pr.id.split("/"), rubD = parts[0], dos = nomDossier(parts.slice(1).join("/")), cid = rubD + "/" + dos;
+      var src = pr.source ? pr.source.split("|")[0].trim() : "mise à jour hebdomadaire";
+      var texte = "# Fiche créée par l'administration — source : " + src + " (relevé du " + (pr.date || aujourdhui()) + ")\n" + pr.champs.map(function (c) { return c[0] + " : " + c[1]; }).join("\n") + "\n";
+      var empN = D.empreinte(texte), props0 = sansProp(id);
+      travail = lireFichierDepot("rubriques/" + rubD + "/config.txt").then(function (cfgRub) {
+        if (cfgRub === null) throw new Error("rubrique « " + rubD + " » introuvable");
+        var f0 = {}; f0["rubriques/" + rubD + "/" + dos + "/config.txt"] = texte; f0["rubriques/" + rubD + "/config.txt"] = insererBloc(cfgRub, dos); f0["propositions.txt"] = texteProps(props0);
+        return majValidations(function (v, snap) { v[cid] = { id: cid, origine: "admin", date: aujourdhui(), emp: empN, nom: (pr.champs.filter(function (c) { return /^nom$/i.test(c[0]); })[0] || [0, dos])[1] }; snap[cid] = texte; }, f0, "Nouvelle fiche « " + dos + " » créée et validée (" + rubD + ")");
+      }).then(function () { S.props = props0; D.ajouterBloc(rubD, dos, texte); });
+    } else if (type === "accepter") {
+      var nouveau = appliquerChamps(b.brut, S.props[id].champs), emp = D.empreinte(nouveau), props = sansProp(id), f = {}, fid = b.id;
+      f[cheminConfig(b)] = nouveau; f["propositions.txt"] = texteProps(props);
+      travail = majValidations(function (v, snap) { v[fid] = { id: fid, origine: "admin", date: aujourdhui(), emp: emp, nom: b.nom }; snap[fid] = nouveau; }, f, "Fiche « " + b.nom + " » : nouvelles informations acceptées et validées")
+        .then(function () { S.props = props; D.majBloc(fid, nouveau); });
+    } else if (type === "refuser") {
+      var props2 = sansProp(id);
+      travail = commitFichiers({ "propositions.txt": texteProps(props2) }, (b ? "Fiche « " + b.nom + " » : proposition refusée" : "Nouvelle fiche refusée : " + S.props[id].id)).then(function () { S.props = props2; });
+    } else if (type === "revalider") {
+      travail = majValidations(function (v, snap) { v[id] = { id: id, origine: "admin", date: aujourdhui(), emp: b.emp, nom: b.nom }; snap[id] = b.brut; }, {}, "Fiche « " + b.nom + " » : nouvelle version validée");
+    } else if (type === "restaurer") {
+      var ancien = S.snap[id], f2 = {}; f2[cheminConfig(b)] = ancien;
+      travail = commitFichiers(f2, "Fiche « " + b.nom + " » : version validée restaurée").then(function () { D.majBloc(id, ancien); });
+    }
+    travail.then(function () { afficherNotifications(); majNotif(); journal("✅ Enregistré. Visible en ligne dans une à deux minutes.", "ok"); })
+      .catch(function (e) { msg.textContent = "❌ " + e.message; carte.querySelectorAll("button").forEach(function (x) { x.disabled = false; }); });
+  }
+  function diffLignes(avant, apres) {
+    var net = function (t) { return String(t || "").replace(/\r/g, "").split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; }); };
+    var a = net(avant), b = net(apres);
+    return a.filter(function (l) { return b.indexOf(l) < 0; }).map(function (l) { return '<div class="diff-moins">− ' + esc(l) + "</div>"; }).join("") +
+      b.filter(function (l) { return a.indexOf(l) < 0; }).map(function (l) { return '<div class="diff-plus">+ ' + esc(l) + "</div>"; }).join("");
+  }
+  function afficherNotifications() {
+    var p = $("admNotif"), D = window.KitDonnees; if (!p || !D) return;
+    var l = notifications();
+    p.innerHTML = '<div class="adm-carte"><h2>🔔 Notifications</h2><p>Une fiche <b>validée par l\'administrateur</b> n\'est jamais écrasée par une mise à jour : les nouvelles informations trouvées arrivent ici. Acceptez-les (la fiche est modifiée et reste validée) ou refusez-les (la fiche validée est conservée telle quelle). Un jeton GitHub est nécessaire pour enregistrer.</p>' +
+      (l.length ? "" : '<p class="adm-vide">✅ Aucune notification : toutes les fiches validées sont à jour.</p>') + "</div>" +
+      '<div class="adm-carte"><h3>📥 Importer des propositions</h3><p>Le rapport de la mise à jour hebdomadaire fournit un fichier <code>propositions.txt</code>. Importez-le ici : ses propositions s\'ajoutent à celles déjà en attente.</p><div class="adm-ligne-form"><input type="file" id="admPropFichier" accept=".txt,text/plain"><button type="button" class="btn-primaire" id="admPropImport">📥 Importer</button></div><p class="notif-msg" id="admPropMsg"></p></div>' +
+      l.map(function (n) {
+        if (n.type === "nouvelle") {
+          var rubT = n.p.id.split("/")[0], champs = n.p.champs.map(function (c) { return "<tr><td><b>" + esc(c[0]) + "</b></td><td>" + esc(c[1]) + "</td></tr>"; }).join("");
+          var sr = n.p.source ? n.p.source.split("|").map(function (x) { return x.trim(); }) : [];
+          return '<div class="adm-carte notif-carte"><div class="notif-tete"><b>🆕 ' + esc((n.p.champs.filter(function (c) { return /^nom$/i.test(c[0]); })[0] || [0, n.p.id.split("/").slice(1).join("/")])[1]) + '</b><span class="badge">' + esc(rubT) + '</span><span class="badge etat-notif">Nouvelle fiche</span></div>' +
+            '<p class="notif-sous">Nouvelle fiche trouvée' + (n.p.date ? " le " + esc(n.p.date) : "") + (sr.length ? " · source : " + (sr[1] ? '<a href="' + esc(sr[1]) + '" target="_blank" rel="noopener">' + esc(sr[0]) + "</a>" : esc(sr[0])) : "") + "</p>" +
+            '<table class="adm-table">' + champs + "</table>" +
+            '<div class="adm-ligne-form"><button type="button" class="btn-primaire" data-notif="creer" data-id="' + esc(n.id) + '">✅ Créer et valider la fiche</button><button type="button" class="btn-ghost" data-notif="refuser" data-id="' + esc(n.id) + '">✖ Refuser</button></div><p class="notif-msg"></p></div>';
+        }
+        var b = n.b, tete = '<div class="notif-tete"><b>' + esc(b.nom) + '</b><span class="badge">' + esc(b.rubrique) + "</span>" + (D.statut(b) === "valide" ? '<span class="badge etat-fiche etat-valide">✅ Validée par l\'administrateur</span>' : "") + "</div>";
+        if (n.type === "prop") {
+          var lignes = n.p.champs.map(function (c) { var avant = valeurChamp(b.brut, c[0]); return "<tr><td><b>" + esc(c[0]) + "</b></td><td>" + (esc(avant) || "<i>vide</i>") + '</td><td class="notif-nouveau">' + esc(c[1]) + "</td></tr>"; }).join("");
+          var src = n.p.source ? n.p.source.split("|").map(function (x) { return x.trim(); }) : [];
+          return '<div class="adm-carte notif-carte">' + tete + '<p class="notif-sous">📰 Nouvelles informations proposées' + (n.p.date ? " le " + esc(n.p.date) : "") +
+            (src.length ? " · source : " + (src[1] ? '<a href="' + esc(src[1]) + '" target="_blank" rel="noopener">' + esc(src[0]) + "</a>" : esc(src[0])) : "") + "</p>" +
+            '<table class="adm-table"><tr><th>Champ</th><th>Information validée</th><th>Nouvelle information</th></tr>' + lignes + "</table>" +
+            '<div class="adm-ligne-form"><button type="button" class="btn-primaire" data-notif="accepter" data-id="' + esc(n.id) + '">✅ Accepter et garder la fiche validée</button><button type="button" class="btn-ghost" data-notif="refuser" data-id="' + esc(n.id) + '">✖ Refuser, garder l\'information validée</button></div><p class="notif-msg"></p></div>';
+        }
+        var snap = D.S.snap[n.id];
+        return '<div class="adm-carte notif-carte">' + tete + '<p class="notif-sous">⚠️ Cette fiche a été modifiée après sa validation' + (D.S.valid[n.id] && D.S.valid[n.id].date ? " (validée le " + esc(D.S.valid[n.id].date) + ")" : "") + ".</p>" +
+          (snap ? '<div class="diff">' + (diffLignes(snap, b.brut) || "<i>Seule la mise en forme a changé.</i>") + "</div>" : '<p class="adm-vide">La version validée n\'a pas été conservée (fiche validée avant la mise en place de la copie) : comparez avec l\'historique GitHub.</p>') +
+          '<div class="adm-ligne-form"><button type="button" class="btn-primaire" data-notif="revalider" data-id="' + esc(n.id) + '">✅ Valider la nouvelle version</button>' +
+          (snap ? '<button type="button" class="btn-ghost" data-notif="restaurer" data-id="' + esc(n.id) + '">↩️ Restaurer la version validée</button>' : "") + '</div><p class="notif-msg"></p></div>';
+      }).join("");
+    p.querySelectorAll("[data-notif]").forEach(function (bt) { bt.onclick = function () { actionNotif(bt.getAttribute("data-notif"), bt.getAttribute("data-id"), bt); }; });
+    $("admPropImport").onclick = function () {
+      var fi = $("admPropFichier").files[0], m = $("admPropMsg"); if (!fi) { m.textContent = "Choisissez d'abord le fichier."; return; }
+      if (!exigerJeton()) return;
+      m.textContent = "Import…";
+      fi.text().then(function (t) {
+        var nouv = D.lirePropositions(t).props, n = Object.keys(nouv).length;
+        if (!n) throw new Error("aucune proposition dans ce fichier");
+        return lireFichierDepot("propositions.txt").then(function (actuel) {
+          var x = D.lirePropositions(actuel || ""); D.S.propsEntete = x.entete || D.S.propsEntete;
+          Object.keys(nouv).forEach(function (k) { x.props[k] = nouv[k]; });
+          return commitFichiers({ "propositions.txt": texteProps(x.props) }, "Import de " + n + " proposition" + (n > 1 ? "s" : "") + " de mise à jour").then(function () { D.S.props = x.props; afficherNotifications(); majNotif(); });
+        });
+      }).catch(function (e) { m.textContent = "❌ " + e.message; });
+    };
+  }
+
   function afficherValidations() {
     var p = $("admValid"), D = window.KitDonnees; if (!p || !D) return;
     var rubs = D.S.toutesRubriques || D.S.rubriques, lignes = [], resume = [];

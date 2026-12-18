@@ -72,14 +72,37 @@
     for (var i = 0; i < o.length; i++) { h ^= o[i]; h = Math.imul(h, 0x01000193) >>> 0; }
     return ("0000000" + h.toString(16)).slice(-8);
   }
+  function construireBloc(rub, nom, brut, cfg) {
+    var base = "rubriques/" + rub.dossier + "/" + nom + "/";
+    var b = { autres: [], dossier: nom, rubrique: rub.titre, rubDossier: rub.dossier, base: base, erreur: !cfg, id: rub.dossier + "/" + nom, emp: empreinte(brut), brut: brut || "" };
+    (cfg ? cfg.paires : []).forEach(function (p) { var k = ALIAS[cle(p[0])]; if (k) b[k] = p[1]; else if (p[1]) b.autres.push(p); });
+    b.nom = b.nom || nom;
+    b.logos = b.logo ? (/^aucun$/i.test(b.logo) ? [] : [lien(base, b.logo)]) : LOGOS.map(function (f) { return lien(base, f); });
+    return b;
+  }
   function chargerBloc(rub, nom) {
-    var base = "rubriques/" + rub.dossier + "/" + nom + "/", brut = "";
-    return lireTexte(base + "config.txt").then(function (t) { brut = t; return parseConfig(t); }, function () { return null; }).then(function (cfg) {
-      var b = { autres: [], dossier: nom, rubrique: rub.titre, base: base, erreur: !cfg, id: rub.dossier + "/" + nom, emp: empreinte(brut) };
-      (cfg ? cfg.paires : []).forEach(function (p) { var k = ALIAS[cle(p[0])]; if (k) b[k] = p[1]; else if (p[1]) b.autres.push(p); });
-      b.nom = b.nom || nom;
-      b.logos = b.logo ? (/^aucun$/i.test(b.logo) ? [] : [lien(base, b.logo)]) : LOGOS.map(function (f) { return lien(base, f); });
-      return b;
+    var brut = "";
+    return lireTexte("rubriques/" + rub.dossier + "/" + nom + "/config.txt").then(function (t) { brut = t; return parseConfig(t); }, function () { return null; }).then(function (cfg) {
+      return construireBloc(rub, nom, brut, cfg);
+    });
+  }
+  /* remplace en mémoire le contenu d'une fiche (après une modification faite dans l'administration) */
+  /* ajoute en mémoire une nouvelle fiche acceptée par l'administrateur */
+  function ajouterBloc(rubDossier, dossier, texte) {
+    (S.toutesRubriques || S.rubriques).forEach(function (r) {
+      if (r.dossier !== rubDossier) return;
+      var nb = construireBloc({ dossier: r.dossier, titre: r.titre }, dossier, texte, parseConfig(texte));
+      r.blocs.push(nb); S.blocs.push(nb);
+    });
+  }
+  function majBloc(id, texte) {
+    (S.toutesRubriques || S.rubriques).forEach(function (r) {
+      r.blocs.forEach(function (b, i) {
+        if (b.id !== id) return;
+        var nb = construireBloc({ dossier: r.dossier, titre: r.titre }, b.dossier, texte, parseConfig(texte));
+        r.blocs[i] = nb;
+        S.blocs = S.blocs.map(function (x) { return x === b ? nb : x; });
+      });
     });
   }
   function chargerRubrique(nom) {
@@ -120,12 +143,40 @@
     return v;
   }
   function chargerValidations() { return lireTexte("validations.txt").then(function (t) { S.valid = lireValidations(t); }, function () { S.valid = {}; }); }
+  /* ---------- propositions de mise à jour (propositions.txt) ----------
+     Une mise à jour ne modifie jamais une fiche validée : elle écrit ici les nouvelles informations,
+     que l'administrateur accepte ou refuse.
+       [rubrique/fiche]
+       Date : AAAA-MM-JJ
+       Source : texte | adresse
+       Clé : nouvelle valeur                                                   */
+  S.props = {}; S.propsEntete = "";
+  function lirePropositions(t) {
+    var props = {}, cur = null, entete = [];
+    String(t || "").replace(/\r/g, "").split("\n").forEach(function (l) {
+      var m = /^\s*\[(.+)\]\s*$/.exec(l);
+      if (m) {
+        var brutId = m[1].trim(), nouv = brutId.charAt(0) === "+", id = nouv ? brutId.slice(1).trim() : brutId;
+        cur = props[brutId] = { cle: brutId, id: id, nouvelle: nouv, date: "", source: "", champs: [] }; return;
+      }
+      if (!cur) { entete.push(l); return; }
+      if (!l.trim() || l.trim().charAt(0) === "#") return;
+      var i = l.indexOf(":"); if (i < 0) return;
+      var k = l.slice(0, i).trim(), v = l.slice(i + 1).trim();
+      if (/^date$/i.test(k)) cur.date = v; else if (/^source$/i.test(k)) cur.source = v; else cur.champs.push([k, v]);
+    });
+    return { props: props, entete: entete.join("\n").replace(/\s+$/, "") };
+  }
+  function chargerPropositions() { return lireTexte("propositions.txt").then(function (t) { var x = lirePropositions(t); S.props = x.props; S.propsEntete = x.entete; }, function () { S.props = {}; }); }
+  /* copie des fiches au moment de leur validation (validations-contenu.json) : permet de restaurer une fiche écrasée */
+  S.snap = {};
+  function chargerCopies() { return lireTexte("validations-contenu.json").then(function (t) { try { S.snap = JSON.parse(t) || {}; } catch (e) { S.snap = {}; } }, function () { S.snap = {}; }); }
   function statutFiche(b) {
     var v = S.valid[b.id];
     if (!v) return "a-confirmer";
     return v.emp === b.emp ? "valide" : "modifie";
   }
-  window.KitDonnees = { S: S, statut: statutFiche, lireValidations: lireValidations, rafraichir: function () { construireMenu(); route(); } };
+  window.KitDonnees = { S: S, statut: statutFiche, lireValidations: lireValidations, lirePropositions: lirePropositions, empreinte: empreinte, majBloc: majBloc, ajouterBloc: ajouterBloc, parseConfig: function (t) { return parseConfig(t); }, rafraichir: function () { construireMenu(); route(); } };
 
   /* ---------- droits selon le compte (« Accès partenaire : non » dans le config.txt d'une rubrique) ---------- */
   var ORIGINE = null;
@@ -169,7 +220,7 @@
       };
       S.infos = [];
       Object.keys(cfg.listes).forEach(function (k) { if (/^derni/.test(k)) S.infos = cfg.listes[k]; });
-      return Promise.all([Promise.all((cfg.listes.menu || []).map(chargerRubrique)), chargerValidations()]).then(function (x) { return x[0]; });
+      return Promise.all([Promise.all((cfg.listes.menu || []).map(chargerRubrique)), chargerValidations(), chargerPropositions(), chargerCopies()]).then(function (x) { return x[0]; });
     }).then(function (rubs) {
       S.rubriques = rubs;
       S.blocs = [];
@@ -223,8 +274,9 @@
     if (b.document) l.push('📄 <a href="' + esc(lien(b.base, b.document)) + '" target="_blank">' + esc(b.document.split("/").pop()) + "</a>");
     var x = b.autres.filter(function (a) { return cle(a[0]) !== "carte" && cle(a[0]) !== "livret" && !champsBadges.some(function (c) { return cle(c) === cle(a[0]); }); }).map(function (a) { return "<b>" + esc(a[0]) + "</b> : " + liens(esc(a[1])).replace(/\n/g, "<br>"); });
     var stF = statutFiche(b), admin = document.body.classList.contains("role-admin");
-    var etat = stF === "valide" ? "" : '<span class="badge etat-fiche">' + (stF === "modifie" ? "⚠️ modifiée — à reconfirmer" : "à confirmer") + "</span>";
-    var bouton = admin ? '<button type="button" class="btn-valider" data-id="' + esc(b.id) + '" data-etat="' + stF + '">' + (stF === "valide" ? "✅ Validée · retirer" : "✅ Valider") + "</button>" : "";
+    var etat = '<span class="badge etat-fiche etat-' + stF + '">' + { valide: "✅ Validée par l'administrateur", modifie: "⚠️ Modifiée depuis la validation", "a-confirmer": "Non validée" }[stF] + "</span>" +
+      (admin && (S.props[b.id] || S.props["+" + b.id]) ? '<a class="badge etat-notif" href="#/admin?notifications">🔔 Nouvelle information proposée</a>' : "");
+    var bouton = admin ? '<button type="button" class="btn-valider" data-id="' + esc(b.id) + '" data-etat="' + stF + '">' + (stF === "valide" ? "↩️ Retirer la validation" : stF === "modifie" ? "✅ Valider cette version" : "✅ Valider la fiche") + "</button>" : "";
     return '<article class="card' + (stF === "valide" ? "" : " a-confirmer") + '" data-id="' + esc(b.id) + '">' + bouton + '<div class="card-head">' + logoHtml(b) + "<div><h3>" + surligner(b.nom, q) + '</h3><div class="badges">' + etat +
       (avecRubrique ? '<span class="badge type">' + esc(b.type || b.rubrique) + "</span>" : "") +
       champsBadges.map(function (c) { return valeursChamp(b, c).map(function (v) { return '<span class="badge filtre">' + esc(v) + "</span>"; }).join(""); }).join("") +
@@ -314,7 +366,7 @@
     var src = r.cfg ? String(r.cfg.val("Source") || "").trim() : "", srcH = "";
     if (src) { var sp = src.split("|").map(function (x) { return x.trim(); }); srcH = '<p class="rub-source">📌 Source : ' + (sp[1] ? '<a href="' + esc(sp[1]) + '" target="_blank" rel="noopener">' + esc(sp[0]) + "</a>" : esc(sp[0])) + (sp[2] ? " — " + esc(sp[2]) : "") + "</p>"; }
     var nbAc = r.blocs.filter(function (b) { return !b.erreur && statutFiche(b) !== "valide"; }).length;
-    var admH = document.body.classList.contains("role-admin") && r.blocs.length ? '<p class="rub-valid">' + (nbAc ? "⏳ " + nbAc + " fiche" + (nbAc > 1 ? "s" : "") + " à confirmer sur " + r.blocs.length + ' · <button type="button" class="btn-valider-tout">✅ Valider toutes les fiches affichées</button>' : "✅ Toutes les fiches de cette rubrique sont validées.") + "</p>" : "";
+    var admH = document.body.classList.contains("role-admin") && r.blocs.length ? '<p class="rub-valid">' + (nbAc ? "⏳ " + nbAc + " fiche" + (nbAc > 1 ? "s" : "") + " non validée" + (nbAc > 1 ? "s" : "") + " sur " + r.blocs.length + ' · <button type="button" class="btn-valider-tout">✅ Valider toutes les fiches affichées</button>' : "✅ Toutes les fiches de cette rubrique sont validées.") + "</p>" : "";
     var h = '<div class="rub-head"><h2>' + esc(r.titre) + "</h2>" + srcH + (r.intro ? "<p>" + esc(r.intro).replace(/\n/g, "<br>") + "</p>" : "") + admH + "</div>";
     if (r.erreur) h += '<div class="alerte">⚠️ Fichier <code>config.txt</code> introuvable dans <b>' + esc(r.base) + "</b>. Vérifiez que le dossier porte exactement le nom indiqué dans <code>menu.txt</code>.</div>";
     if (r.carte && /^https?:\/\//i.test(r.carte)) {

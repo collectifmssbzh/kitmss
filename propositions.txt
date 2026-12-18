@@ -1,0 +1,15 @@
+# =====================================================================
+#  PROPOSITIONS DE MISE À JOUR — Kit collectif MSS BZH
+#  Une mise à jour ne modifie jamais une fiche directement : les nouvelles
+#  informations sont écrites ici, l'administrateur les accepte ou les refuse
+#  dans Administration › Notifications.
+#
+#  Fiche existante (seuls les champs qui changent) :
+#    [rubrique/dossier de la fiche]
+#    Date : AAAA-MM-JJ
+#    Source : texte | adresse
+#    Clé : nouvelle valeur
+#
+#  Nouvelle fiche (tous les champs) : même format, avec « + » devant :
+#    [+ rubrique/Nom du dossier sans accents]
+# =====================================================================

@@ -2,7 +2,7 @@
    Ce fichier ne se modifie pas. Il garde une copie des pages consultées pour
    permettre la consultation hors connexion ; en ligne, le site récupère
    toujours la version la plus récente (le réseau passe en premier). */
-var VERSION = "kit-mss-v1";
+var VERSION = "kit-mss-v2";
 var COQUILLE = ["./", "index.html", "assets/kit.css", "assets/kit.js", "assets/admin.js", "assets/rubrique.css",
   "menu.txt", "comptes.txt", "validations.txt", "manifest.webmanifest", "assets/icones/icone-192.png", "assets/icones/icone-512.png"];
 
