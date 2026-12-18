@@ -140,10 +140,19 @@
     }).map(function (o) { return o.r; });
     S.blocs = [];
     S.rubriques.forEach(function (r) { S.blocs = S.blocs.concat(r.blocs.filter(function (b) { return !b.erreur; })); });
+    /* dernières informations : pas de document joint ni de rubrique masquée pour un partenaire */
+    if (!S.infosOrigine) S.infosOrigine = S.infos || [];
+    var visibles = S.rubriques.map(function (r) { return "#/r/" + slug(r.titre); });
+    S.infos = partenaire ? S.infosOrigine.filter(function (l) {
+      var u = (String(l).split("|")[1] || "").trim();
+      if (u.charAt(0) === "#") return u.indexOf("#/r/") !== 0 || visibles.indexOf(u) >= 0;
+      return /^(https?:|mailto:)/i.test(u);
+    }) : S.infosOrigine;
     document.body.classList.toggle("role-partenaire", partenaire);
     document.body.classList.toggle("role-admin", role === "admin");
     var bl = $("btnLivretAccueil"); if (bl) bl.hidden = partenaire;
     if ($("nav").innerHTML) {
+      afficherInfos();
       var f = $("fRub"); if (f) { f.innerHTML = '<option value="">Toutes</option>'; remplir(f, S.rubriques.filter(function (r) { return r.blocs.length; }).map(function (r) { return r.titre; })); }
       construireMenu(); route();
     }

@@ -24,6 +24,7 @@ Statistiques GoatCounter :
 #  Laissez la section vide pour masquer le flash.
 # ---------------------------------------------------------------------
 [Dernières informations]
+Livre blanc 2026 – Les Maisons Sport-Santé bretonnes | rubriques/Outils/documents/Livre-blanc-MSS-bretonnes-2026.pdf | Décembre 2026 | 206 dispositifs recensés, 8 cahiers sectoriels et la feuille de route 2030 du collectif
 Webinaire « Activité physique & santé mentale » | https://www.youtube.com/watch?v=6pcoCGn-q_o | Collectif MSS Bzh
 Webinaire « Activité physique & oncologie » | https://www.youtube.com/watch?v=R-DGAMxUrPU | Collectif MSS Bzh
 Le livret d'accueil des nouvelles MSS | #/r/livret-d-accueil | Novembre 2026 | Kit d'accueil à générer en PDF, filtrable par département et statut juridique
