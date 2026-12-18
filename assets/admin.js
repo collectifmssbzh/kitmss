@@ -744,6 +744,7 @@
     var n = role() === "admin" ? notifications().length : 0;
     var a = document.querySelector('#compteBox a[href="#/admin"]');
     if (a) a.innerHTML = "⚙️ Administration" + (n ? ' <span class="notif-pastille" title="Notifications">🔔 ' + n + "</span>" : "");
+    var tp = $("tabPastille"); if (tp) { tp.hidden = !n; tp.textContent = n; }
     var o = document.querySelector('.adm-onglet[data-onglet="admNotif"]'); if (o) o.innerHTML = "🔔 Notifications" + (n ? ' <span class="notif-pastille">' + n + "</span>" : "");
     if (n && !toastMontre) {
       toastMontre = true;
@@ -809,7 +810,8 @@
     if (type === "creer") {
       var pr = S.props[id], parts = pr.id.split("/"), rubD = parts[0], dos = nomDossier(parts.slice(1).join("/")), cid = rubD + "/" + dos;
       var src = pr.source ? pr.source.split("|")[0].trim() : "mise à jour hebdomadaire";
-      var texte = "# Fiche créée par l'administration — source : " + src + " (relevé du " + (pr.date || aujourdhui()) + ")\n" + pr.champs.map(function (c) { return c[0] + " : " + c[1]; }).join("\n") + "\n";
+      var champsN = pr.champs.filter(function (c) { return !/^ajout[ée]e le$/i.test(c[0]); });
+      var texte = "# Fiche créée par l'administration — source : " + src + " (relevé du " + (pr.date || aujourdhui()) + ")\n" + champsN.map(function (c) { return c[0] + " : " + c[1]; }).join("\n") + "\nAjoutée le : " + aujourdhui() + "\n";
       var empN = D.empreinte(texte), props0 = sansProp(id);
       travail = lireFichierDepot("rubriques/" + rubD + "/config.txt").then(function (cfgRub) {
         if (cfgRub === null) throw new Error("rubrique « " + rubD + " » introuvable");
@@ -913,6 +915,32 @@
     };
     $("admValFiltre").onchange = dessiner; $("admValQ").oninput = dessiner; dessiner();
   }
+
+  /* ---------- feuille « Compte » de la barre d'onglets (téléphone) ---------- */
+  function ouvrirFeuille() {
+    var f = $("feuilleCompte"), c = $("feuilleContenu"); if (!f) return;
+    var s = lireSession(), admin = role() === "admin", n = admin ? notifications().length : 0;
+    var nomR = s ? ({ admin: "Administrateur", mss: "Compte MSS", partenaire: "Compte partenaire" }[s.role] || s.role) : "Non connecté";
+    var lignes = [];
+    if (admin) lignes.push('<a href="#/admin' + (n ? "?notifications" : "") + '" class="feuille-ligne">⚙️ Administration' + (n ? ' <span class="notif-pastille">🔔 ' + n + "</span>" : "") + "</a>");
+    if (!estInstallee()) lignes.push('<a href="#" class="feuille-ligne" data-action="installer">📲 Télécharger l\'application</a>');
+    if (admin) lignes.push('<a href="mode-emploi.html" target="_blank" class="feuille-ligne">📘 Mode d\'emploi</a>');
+    lignes.push('<a href="#/r/nous-contacter" class="feuille-ligne">✉️ Nous contacter</a>');
+    if (s) lignes.push('<a href="#" class="feuille-ligne feuille-danger" data-action="deconnexion">↪️ Déconnexion</a>');
+    var maj = $("derniereMaj");
+    c.innerHTML = '<div class="feuille-tete"><span class="feuille-avatar">👤</span><div><b>' + esc(nomR) + "</b>" + (s ? "<small>" + esc(s.id) + "</small>" : "") + "</div></div>" + lignes.join("") +
+      (maj && !maj.hidden && maj.textContent ? '<p class="feuille-maj">' + esc(maj.textContent) + "</p>" : "");
+    f.hidden = false; requestAnimationFrame(function () { f.classList.add("ouverte"); });
+    var fermer = function () { f.classList.remove("ouverte"); setTimeout(function () { f.hidden = true; }, 200); };
+    f.querySelectorAll("[data-fermer]").forEach(function (x) { x.onclick = fermer; });
+    c.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function (e) {
+      var act = a.getAttribute("data-action");
+      if (act === "installer") { e.preventDefault(); installer(); }
+      if (act === "deconnexion") { e.preventDefault(); var d = $("lnkDeconnexion"); if (d) d.click(); }
+      fermer();
+    }); });
+  }
+  if ($("tabCompte")) $("tabCompte").onclick = function (e) { e.preventDefault(); ouvrirFeuille(); };
 
   /* ---------- application installable (PWA) ---------- */
   var invite = null, CLE_INSTALL = "kit-app-installee", CLE_PLUS_TARD = "kit-app-plus-tard";

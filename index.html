@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Kit collectif MSS BZH – Maisons Sport-Santé</title>
 <link rel="stylesheet" href="assets/kit.css">
@@ -119,6 +119,15 @@
     <div class="modal-actions"><button type="button" class="btn-ghost" id="loginAnnuler">Annuler</button><button type="submit" class="btn-primaire">Se connecter</button></div>
   </form>
 </div>
+<!-- Barre d'onglets en bas de l'écran (téléphone et application installée) -->
+<nav class="tabbar" id="tabbar" aria-label="Navigation principale">
+  <a href="#/accueil" data-tab="accueil"><span class="tab-ico">🏠</span><span class="tab-lib">Accueil</span></a>
+  <a href="#" data-tab="rubriques" id="tabRubriques"><span class="tab-ico">🗂️</span><span class="tab-lib">Rubriques</span></a>
+  <a href="#/recherche" data-tab="recherche"><span class="tab-ico">🔍</span><span class="tab-lib">Rechercher</span></a>
+  <a href="#/r/nous-contacter" data-tab="contact"><span class="tab-ico">✉️</span><span class="tab-lib">Contact</span></a>
+  <a href="#" data-tab="compte" id="tabCompte"><span class="tab-ico">👤</span><span class="tab-lib">Compte</span><span class="tab-pastille" id="tabPastille" hidden></span></a>
+</nav>
+<div class="feuille" id="feuilleCompte" hidden><div class="feuille-fond" data-fermer></div><div class="feuille-boite" role="dialog" aria-label="Mon compte"><div class="feuille-poignee" data-fermer></div><div id="feuilleContenu"></div></div></div>
 <div id="print" aria-hidden="true"></div>
 <script src="assets/admin.js"></script>
 <script src="assets/kit.js"></script>

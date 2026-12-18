@@ -67,7 +67,7 @@
   /* ---------- chargement ---------- */
   /* empreinte d'une fiche (FNV-1a 32 bits sur le texte sans commentaires) : sert à savoir si une fiche validée a changé */
   function empreinte(texte) {
-    var t = String(texte || "").replace(/\r/g, "").split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#"; }).join("\n");
+    var t = String(texte || "").replace(/\r/g, "").split("\n").map(function (l) { return l.trim(); }).filter(function (l) { return l && l.charAt(0) !== "#" && !/^ajout[ée]e le\s*:/i.test(l); }).join("\n");
     var o = new TextEncoder().encode(t), h = 0x811c9dc5;
     for (var i = 0; i < o.length; i++) { h ^= o[i]; h = Math.imul(h, 0x01000193) >>> 0; }
     return ("0000000" + h.toString(16)).slice(-8);
@@ -75,7 +75,7 @@
   function construireBloc(rub, nom, brut, cfg) {
     var base = "rubriques/" + rub.dossier + "/" + nom + "/";
     var b = { autres: [], dossier: nom, rubrique: rub.titre, rubDossier: rub.dossier, base: base, erreur: !cfg, id: rub.dossier + "/" + nom, emp: empreinte(brut), brut: brut || "" };
-    (cfg ? cfg.paires : []).forEach(function (p) { var k = ALIAS[cle(p[0])]; if (k) b[k] = p[1]; else if (p[1]) b.autres.push(p); });
+    (cfg ? cfg.paires : []).forEach(function (p) { var k = ALIAS[cle(p[0])]; if (cle(p[0]) === "ajouteele" || cle(p[0]) === "ajoutele") b.ajout = p[1]; else if (k) b[k] = p[1]; else if (p[1]) b.autres.push(p); });
     b.nom = b.nom || nom;
     b.logos = b.logo ? (/^aucun$/i.test(b.logo) ? [] : [lien(base, b.logo)]) : LOGOS.map(function (f) { return lien(base, f); });
     return b;
@@ -191,14 +191,6 @@
     }).map(function (o) { return o.r; });
     S.blocs = [];
     S.rubriques.forEach(function (r) { S.blocs = S.blocs.concat(r.blocs.filter(function (b) { return !b.erreur; })); });
-    /* dernières informations : pas de document joint ni de rubrique masquée pour un partenaire */
-    if (!S.infosOrigine) S.infosOrigine = S.infos || [];
-    var visibles = S.rubriques.map(function (r) { return "#/r/" + slug(r.titre); });
-    S.infos = partenaire ? S.infosOrigine.filter(function (l) {
-      var u = (String(l).split("|")[1] || "").trim();
-      if (u.charAt(0) === "#") return u.indexOf("#/r/") !== 0 || visibles.indexOf(u) >= 0;
-      return /^(https?:|mailto:)/i.test(u);
-    }) : S.infosOrigine;
     document.body.classList.toggle("role-partenaire", partenaire);
     document.body.classList.toggle("role-admin", role === "admin");
     var bl = $("btnLivretAccueil"); if (bl) bl.hidden = partenaire;
@@ -218,8 +210,13 @@
         depot: cfg.val("Dépôt GitHub"),
         goat: cfg.val("Statistiques GoatCounter")
       };
-      S.infos = [];
-      Object.keys(cfg.listes).forEach(function (k) { if (/^derni/.test(k)) S.infos = cfg.listes[k]; });
+      /* page d'accueil : [Derniers documents], [Derniers webinaires] ; l'ancienne section [Dernières informations] est répartie selon le type de lien */
+      S.accDocs = []; S.accWeb = []; S.nbFiches = parseInt(cfg.val("Nombre de dernières fiches"), 10) || 8;
+      Object.keys(cfg.listes).forEach(function (k) {
+        if (/^derni.*webinaire/.test(k) || /^webinaire/.test(k)) S.accWeb = S.accWeb.concat(cfg.listes[k]);
+        else if (/^derni.*document/.test(k)) S.accDocs = S.accDocs.concat(cfg.listes[k]);
+        else if (/^derni/.test(k)) cfg.listes[k].forEach(function (l) { (/youtu\.?be|vimeo|webinaire/i.test(l) ? S.accWeb : S.accDocs).push(l); });
+      });
       return Promise.all([Promise.all((cfg.listes.menu || []).map(chargerRubrique)), chargerValidations(), chargerPropositions(), chargerCopies()]).then(function (x) { return x[0]; });
     }).then(function (rubs) {
       S.rubriques = rubs;
@@ -314,30 +311,43 @@
   }
 
   /* ---------- flash « Dernières informations » (section [Dernières informations] de menu.txt) ---------- */
+  var TYPES_DOC = { doc: ["📄", "Word", "t-word"], docx: ["📄", "Word", "t-word"], odt: ["📄", "Texte", "t-word"], ppt: ["📊", "Présentation", "t-ppt"], pptx: ["📊", "Présentation", "t-ppt"], pdf: ["📕", "PDF", "t-pdf"], xls: ["📈", "Tableur", "t-xls"], xlsx: ["📈", "Tableur", "t-xls"] };
+  function idYoutube(u) { var m = /(?:youtu\.be\/|[?&]v=|\/embed\/)([\w-]{11})/.exec(u || ""); return m ? m[1] : null; }
+  function lignesAccueil(l) { return (l || []).map(function (x) { return x.split("|").map(function (y) { return y.trim(); }); }).filter(function (p) { return p[0]; }); }
   function afficherInfos() {
     var box = $("infos"); if (!box) return;
-    var items = (S.infos || []).map(function (l) { return l.split("|").map(function (x) { return x.trim(); }); }).filter(function (p) { return p[0]; });
-    if (!items.length) { box.hidden = true; return; }
-    /* chaque information s'affiche en petite miniature : vignette YouTube pour une vidéo, pictogramme selon le type sinon */
-    var idYt = function (u) { var m = /(?:youtu\.be\/|[?&]v=|\/embed\/)([\w-]{11})/.exec(u || ""); return m ? m[1] : null; };
-    var TYPES = { doc: ["📄", "Word", "t-word"], docx: ["📄", "Word", "t-word"], ppt: ["📊", "Présentation", "t-ppt"], pptx: ["📊", "Présentation", "t-ppt"], pdf: ["📕", "PDF", "t-pdf"], xls: ["📈", "Tableur", "t-xls"], xlsx: ["📈", "Tableur", "t-xls"] };
-    box.innerHTML = '<div class="infos-titre"><span class="infos-puce">⚡</span> Dernières informations</div><div class="infos-grille">' + items.map(function (p) {
-      var u = p[1] || "", id = idYt(u), ext = /^(https?:|mailto:)/i.test(u), interne = u.charAt(0) === "#";
-      var href = id ? "https://www.youtube.com/watch?v=" + id : (ext || interne ? u : encodeURI(u));
-      var vign, type;
-      if (id) {
-        vign = '<img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span class="infos-play">▶</span>';
-        type = "Vidéo";
-      } else {
-        var e = (/\.([a-z0-9]+)$/i.exec(u.split(/[?#]/)[0]) || [])[1], t = TYPES[(e || "").toLowerCase()] || (interne ? ["📘", "Rubrique du kit", "t-kit"] : ["🔗", "Lien", "t-web"]);
-        vign = '<span class="infos-picto ' + t[2] + '">' + t[0] + "</span>"; type = t[1];
-      }
-      return '<a class="infos-mini" href="' + esc(href) + '"' + (interne ? "" : ' target="_blank" rel="noopener"') + (p[3] ? ' title="' + esc(p[3]) + '"' : "") + ">" +
-        '<span class="infos-vignette">' + vign + '<span class="infos-type">' + esc(type) + "</span></span>" +
-        '<span class="infos-vtitre">' + esc(p[0]) + "</span>" + (p[2] ? '<span class="infos-date">' + esc(p[2]) + "</span>" : "") + "</a>";
-    }).join("") + "</div>";
-    box.hidden = false;
+    var partenaire = document.body.classList.contains("role-partenaire");
+    var visibles = S.rubriques.map(function (r) { return "#/r/" + slug(r.titre); });
+    var permis = function (p) {
+      var u = p[1] || "";
+      if (u.charAt(0) === "#") return u.indexOf("#/r/") !== 0 || visibles.indexOf(u.split("?")[0]) >= 0;
+      return !partenaire || /^(https?:|mailto:)/i.test(u);
+    };
+    var html = "";
+    /* derniers documents */
+    var docs = lignesAccueil(S.accDocs).filter(permis);
+    if (docs.length) html += '<section class="acc-bloc"><h2 class="acc-titre"><span class="acc-puce">📄</span> Derniers documents</h2><ul class="acc-liste">' + docs.map(function (p) {
+      var u = p[1] || "", ext = /^(https?:|mailto:)/i.test(u), interne = u.charAt(0) === "#";
+      var e = (/\.([a-z0-9]+)$/i.exec(u.split(/[?#]/)[0]) || [])[1], t = TYPES_DOC[(e || "").toLowerCase()] || (interne ? ["📘", "Rubrique du kit", "t-kit"] : ["🔗", "Lien", "t-web"]);
+      return '<li><a class="acc-ligne" href="' + esc(ext || interne ? u : encodeURI(u)) + '"' + (interne ? "" : ' target="_blank" rel="noopener"') + '><span class="acc-ico ' + t[2] + '">' + t[0] + '</span><span class="acc-txt"><b>' + esc(p[0]) + "</b>" +
+        (p[3] ? "<small>" + esc(p[3]) + "</small>" : "") + '</span><span class="acc-meta">' + esc(t[1]) + (p[2] ? '<span class="sep"> · </span>' + esc(p[2]) : "") + "</span></a></li>";
+    }).join("") + "</ul></section>";
+    /* derniers webinaires */
+    var web = lignesAccueil(S.accWeb).filter(permis);
+    if (web.length) html += '<section class="acc-bloc"><h2 class="acc-titre"><span class="acc-puce">🎥</span> Derniers webinaires</h2><div class="infos-grille">' + web.map(function (p) {
+      var u = p[1] || "", id = idYoutube(u), href = id ? "https://www.youtube.com/watch?v=" + id : u;
+      var vign = id ? '<img src="https://i.ytimg.com/vi/' + id + '/mqdefault.jpg" alt="" loading="lazy" onerror="this.remove()"><span class="infos-picto t-video">🎥</span><span class="infos-play">▶</span>' : '<span class="infos-picto t-video">🎥</span>';
+      return '<a class="infos-mini" href="' + esc(href) + '" target="_blank" rel="noopener"' + (p[3] ? ' title="' + esc(p[3]) + '"' : "") + '><span class="infos-vignette">' + vign + '<span class="infos-type">Webinaire</span></span><span class="infos-vtitre">' + esc(p[0]) + "</span>" + (p[2] ? '<span class="infos-date">' + esc(p[2]) + "</span>" : "") + "</a>";
+    }).join("") + "</div></section>";
+    /* dernières fiches rajoutées (date « Ajoutée le » de chaque fiche) */
+    var fiches = S.blocs.filter(function (b) { return !b.erreur && b.ajout; }).sort(function (a, b) { return a.ajout < b.ajout ? 1 : a.ajout > b.ajout ? -1 : trier(a.nom, b.nom); }).slice(0, S.nbFiches);
+    if (fiches.length) html += '<section class="acc-bloc"><h2 class="acc-titre"><span class="acc-puce">🆕</span> Dernières fiches rajoutées</h2><ul class="acc-liste">' + fiches.map(function (b) {
+      var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(b.ajout), date = d ? d[3] + "/" + d[2] + "/" + d[1] : b.ajout;
+      return '<li><a class="acc-ligne" href="#/r/' + slug(b.rubrique) + "?f=" + encodeURIComponent(b.dossier) + '"><span class="acc-ico t-kit">' + icone(b.rubrique) + '</span><span class="acc-txt"><b>' + esc(b.nom) + '</b><small><span class="badge">' + esc(b.rubrique) + "</span>" + (b.ville ? " " + esc(b.ville) : "") + '</small></span><span class="acc-meta">' + esc(date) + '<span class="sep"> · </span><span class="acc-voir">Voir →</span></span></a></li>';
+    }).join("") + "</ul></section>";
+    box.innerHTML = html; box.hidden = !html;
   }
+
 
   /* ---------- menu & accueil ---------- */
   var ICONES = [[/livret/i, "📘"], [/identif/i, "🏷️"], [/r[ôo]le|pr[ée]sentation/i, "🧭"], [/habilit|proc[eé]dure/i, "📋"], [/r[eé]f[eé]renc/i, "🏷️"], [/liste|annuaire|collectif|mss/i, "📍"], [/partenaire/i, "🤝"], [/financ/i, "💶"], [/nous contacter/i, "✉️"], [/ducateur/i, "🧑‍🏫"], [/contact/i, "☎️"], [/formation/i, "🎓"], [/actu/i, "📰"], [/agenda|calendrier|[eé]v[eé]nement/i, "📅"], [/outil/i, "🧰"], [/document|ressource/i, "📂"], [/faq|question/i, "❓"], [/club/i, "🏃"]];
@@ -936,12 +946,25 @@
     var r = ((location.hash || "#/accueil").replace(/^#\/?/, "") || "accueil").split("?")[0];
     document.querySelectorAll("#nav a").forEach(function (a) { a.classList.toggle("active", a.getAttribute("data-route") === r); });
     fermerMenu();
+    /* onglet actif de la barre du bas */
+    var tab = r === "accueil" || r === "" ? "accueil" : r === "recherche" ? "recherche" : r === "admin" ? "compte" : r === "r/nous-contacter" ? "contact" : r.indexOf("r/") === 0 ? "rubriques" : "accueil";
+    document.querySelectorAll("#tabbar [data-tab]").forEach(function (t) { t.classList.toggle("actif", t.getAttribute("data-tab") === tab); });
     var site = S.reglages.titre;
     if (r === "admin" && window.KitAdmin) { montrer("viewAdmin"); $("pageTitle").textContent = "Administration"; document.title = "Administration – " + site; window.KitAdmin.afficher(); return; }
     if (r === "recherche") { montrer("viewSearch"); $("pageTitle").textContent = "Rechercher"; document.title = "Rechercher – " + site; rechercher(); return; }
     if (r.indexOf("r/") === 0) {
       var rub = S.rubriques.filter(function (x) { return slug(x.titre) === r.slice(2); })[0];
-      if (rub) { montrer("viewRub"); $("pageTitle").textContent = rub.titre; document.title = rub.titre + " – " + site; afficherRubrique(rub); return; }
+      if (rub) {
+        montrer("viewRub"); $("pageTitle").textContent = rub.titre; document.title = rub.titre + " – " + site; afficherRubrique(rub);
+        /* lien direct vers une fiche : #/r/rubrique?f=dossier */
+        var fq = /[?&]f=([^&]+)/.exec(location.hash);
+        if (fq) setTimeout(function () {
+          var id = rub.dossier + "/" + decodeURIComponent(fq[1]), c = null;
+          document.querySelectorAll("#rcards .card[data-id]").forEach(function (x) { if (x.getAttribute("data-id") === id) c = x; });
+          if (c) { c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.add("card-cible"); setTimeout(function () { c.classList.remove("card-cible"); }, 2600); }
+        }, 80);
+        return;
+      }
     }
     montrer("viewHome"); $("pageTitle").textContent = "Accueil"; document.title = site + (S.reglages.soustitre ? " – " + S.reglages.soustitre : "");
   }
@@ -951,6 +974,7 @@
   /* ---------- démarrage ---------- */
   $("burger").onclick = function () { $("sidebar").classList.add("open"); $("overlay").classList.add("open"); };
   $("overlay").onclick = fermerMenu;
+  if ($("tabRubriques")) $("tabRubriques").onclick = function (e) { e.preventDefault(); $("sidebar").classList.add("open"); $("overlay").classList.add("open"); };
   if (location.protocol === "file:") { montrer("viewLocal"); return; }
 
   charger().then(function () {

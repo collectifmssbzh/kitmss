@@ -17,20 +17,24 @@ Statistiques GoatCounter :
 
 
 # ---------------------------------------------------------------------
-#  [Dernières informations] : le flash affiché sur la page d'accueil.
-#  Une ligne par information : Libellé | lien | date | courte description
-#  Le lien peut être une adresse internet, un fichier du kit ou une rubrique (#/r/...).
-#  Chaque ligne s'affiche en miniature : vignette pour un lien YouTube, pictogramme selon le type (Word, présentation, PDF, rubrique, lien).
-#  Laissez la section vide pour masquer le flash.
+#  PAGE D'ACCUEIL
+#  [Derniers documents] : une ligne par document — Libellé | lien | date | courte description
+#    Le lien peut être un fichier du kit, une adresse internet ou une rubrique (#/r/...).
+#    L'icône dépend du type de fichier (PDF, Word, présentation, tableur, lien, rubrique).
+#  [Derniers webinaires] : une ligne par webinaire — Titre | lien YouTube | date | description
+#  « Dernières fiches rajoutées » se remplit seul à partir de la ligne « Ajoutée le » des fiches.
 # ---------------------------------------------------------------------
-[Dernières informations]
+Nombre de dernières fiches : 8
+
+[Derniers documents]
 Livre blanc 2026 – Les Maisons Sport-Santé bretonnes | rubriques/Outils/documents/Livre-blanc-MSS-bretonnes-2026.pdf | Décembre 2026 | 206 dispositifs recensés, 8 cahiers sectoriels et la feuille de route 2030 du collectif
-Webinaire « Activité physique & santé mentale » | https://www.youtube.com/watch?v=6pcoCGn-q_o | Collectif MSS Bzh
-Webinaire « Activité physique & oncologie » | https://www.youtube.com/watch?v=R-DGAMxUrPU | Collectif MSS Bzh
-Le livret d'accueil des nouvelles MSS | #/r/livret-d-accueil | Novembre 2026 | Kit d'accueil à générer en PDF, filtrable par département et statut juridique
-Livre blanc des Maisons Sport-Santé bretonnes – synthèse stratégique | rubriques/Outils/documents/Livre-blanc-MSS-bretonnes-synthese-strategique.docx | Novembre 2026
 Plaidoyer pour les Maisons Sport-Santé bretonnes | rubriques/Documents modeles/documents/Plaidoyer et livre blanc/Plaidoyer-MSS-bretonnes.docx | Novembre 2026 | Investir dans la prévention, c'est investir dans les territoires
 Cahiers de présentation par secteur (santé, social, collectivités, entreprises…) | #/r/documents-modeles | Novembre 2026 | 8 cahiers pour présenter les MSS à chaque type de partenaire
+Le livret d'accueil des nouvelles MSS | #/r/livret-d-accueil | Novembre 2026 | Kit d'accueil à générer en PDF, filtrable par département et statut juridique
+
+[Derniers webinaires]
+Webinaire « Activité physique & santé mentale » | https://www.youtube.com/watch?v=6pcoCGn-q_o | Collectif MSS Bzh
+Webinaire « Activité physique & oncologie » | https://www.youtube.com/watch?v=R-DGAMxUrPU | Collectif MSS Bzh
 
 [Menu]
 Presentation du role des MSS
