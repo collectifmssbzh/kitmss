@@ -915,19 +915,40 @@
   }
 
   /* ---------- application installable (PWA) ---------- */
-  var invite = null;
+  var invite = null, CLE_INSTALL = "kit-app-installee", CLE_PLUS_TARD = "kit-app-plus-tard";
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); invite = e; majInstaller(); });
-  window.addEventListener("appinstalled", function () { invite = null; majInstaller(); });
-  function estInstallee() { return (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true; }
+  window.addEventListener("appinstalled", function () { invite = null; try { localStorage.setItem(CLE_INSTALL, "1"); } catch (x) {} majInstaller(); });
+  function estInstallee() {
+    if ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true) { try { localStorage.setItem(CLE_INSTALL, "1"); } catch (x) {} return true; }
+    try { return localStorage.getItem(CLE_INSTALL) === "1"; } catch (x) { return false; }
+  }
   function estIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+  function estMobile() { return estIOS() || /android|mobile/i.test(navigator.userAgent) || (window.matchMedia && matchMedia("(max-width: 820px) and (pointer: coarse)").matches); }
+  function consigneInstallation() {
+    if (estIOS()) return "Pour installer le kit sur votre iPhone ou iPad :\n1. ouvrez ce site dans Safari ;\n2. touchez le bouton Partager (carré avec une flèche) ;\n3. choisissez « Sur l'écran d'accueil ».";
+    return "Pour installer le kit sur votre téléphone :\n1. ouvrez ce site dans Chrome ;\n2. touchez le menu ⋮ en haut à droite ;\n3. choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».";
+  }
+  function installer() {
+    if (invite) { var i = invite; invite = null; i.prompt(); i.userChoice.then(function (c) { if (c && c.outcome === "accepted") { try { localStorage.setItem(CLE_INSTALL, "1"); } catch (x) {} } majInstaller(); }); return; }
+    alert(consigneInstallation());
+  }
   function majInstaller() {
-    var a = $("lnkInstaller"); if (!a) return;
-    a.hidden = estInstallee() || !(invite || estIOS());
-    a.onclick = function (e) {
-      e.preventDefault();
-      if (invite) { invite.prompt(); invite.userChoice.then(function () { invite = null; majInstaller(); }); return; }
-      alert("Pour installer le kit sur votre iPhone ou iPad :\n1. ouvrez ce site dans Safari ;\n2. touchez le bouton Partager (carré avec une flèche) ;\n3. choisissez « Sur l'écran d'accueil ».");
-    };
+    var installee = estInstallee(), mobile = estMobile();
+    var a = $("lnkInstaller");
+    if (a) { a.hidden = installee || !(invite || mobile); a.onclick = function (e) { e.preventDefault(); installer(); }; }
+    /* bandeau sur smartphone, tant que l'application n'est pas installée (« Plus tard » le masque 7 jours) */
+    var bd = $("bandeauInstall"), plusTard = 0;
+    try { plusTard = +localStorage.getItem(CLE_PLUS_TARD) || 0; } catch (x) {}
+    var montrer = mobile && !installee && Date.now() - plusTard > 7 * 864e5;
+    if (!montrer) { if (bd) bd.remove(); return; }
+    if (!bd) {
+      bd = document.createElement("div"); bd.id = "bandeauInstall"; bd.className = "bandeau-install"; bd.setAttribute("role", "dialog"); bd.setAttribute("aria-label", "Installer l'application");
+      bd.innerHTML = '<img src="assets/icones/icone-192.png" alt=""><div><b>Kit MSS BZH sur votre téléphone</b><span>Installez l\'application : accès direct depuis l\'écran d\'accueil, même hors connexion.</span></div>' +
+        '<button type="button" class="btn-primaire" id="bdInstaller">📲 Télécharger l\'application</button><button type="button" class="btn-ghost" id="bdPlusTard">Plus tard</button>';
+      document.body.appendChild(bd);
+      $("bdInstaller").onclick = installer;
+      $("bdPlusTard").onclick = function () { try { localStorage.setItem(CLE_PLUS_TARD, String(Date.now())); } catch (x) {} bd.remove(); };
+    }
   }
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
     window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
